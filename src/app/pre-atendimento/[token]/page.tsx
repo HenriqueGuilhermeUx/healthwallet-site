@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { supabase } from '@/lib/supabase'
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,8 @@ import {
   ClipboardCheck,
   FileText,
   HeartPulse,
+  Paperclip,
+  Trash2,
   Loader2,
   Lock,
   ShieldCheck,
@@ -40,7 +43,12 @@ const emptyForm = {
   consent_lgpd: false,
   consent_contact: false,
   consent_plan_data: false,
+  consent_exam_ai: false,
 }
+
+const EXAM_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+const MAX_EXAM_FILES = 5
+const MAX_EXAM_BYTES = 15 * 1024 * 1024
 
 export default function PublicPreAtendimentoPage() {
   const [token, setToken] = useState('')
@@ -50,6 +58,8 @@ export default function PublicPreAtendimentoPage() {
   const [link, setLink] = useState<any>(null)
   const [result, setResult] = useState<any>(null)
   const [form, setForm] = useState<any>(emptyForm)
+  const [examFiles, setExamFiles] = useState<any[]>([])
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     const pathToken = window.location.pathname.split('/').filter(Boolean).pop() || ''
@@ -84,6 +94,44 @@ export default function PublicPreAtendimentoPage() {
     setLoading(false)
   }
 
+  async function handleExamFiles(list: FileList | null) {
+    if (!list || !link) return
+    const files = Array.from(list).slice(0, MAX_EXAM_FILES - examFiles.length)
+    setUploading(true)
+    try {
+      for (const file of files) {
+        if (!EXAM_TYPES.includes(file.type)) {
+          toast.error(`${file.name}: envie PDF, JPG, PNG ou WEBP.`)
+          continue
+        }
+        if (file.size > MAX_EXAM_BYTES) {
+          toast.error(`${file.name}: arquivo maior que 15 MB.`)
+          continue
+        }
+        const response = await fetch('/api/precheck/upload-url', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: link.public_token, contentType: file.type, size: file.size }),
+        })
+        const json = await response.json().catch(() => ({}))
+        if (!response.ok || !json.path) {
+          toast.error(json.error || `Não foi possível enviar ${file.name}.`)
+          continue
+        }
+        const { error } = await supabase.storage
+          .from('precheck-exams')
+          .uploadToSignedUrl(json.path, json.uploadToken, file, { contentType: file.type })
+        if (error) {
+          toast.error(`Falha ao enviar ${file.name}.`)
+          continue
+        }
+        setExamFiles((current) => [...current, { path: json.path, name: file.name, type: file.type, size: file.size }])
+      }
+    } finally {
+      setUploading(false)
+    }
+  }
+
   async function submitForm() {
     if (!link) return
     const missing = computeMissingFields(form, link)
@@ -97,7 +145,7 @@ export default function PublicPreAtendimentoPage() {
       const response = await fetch('/api/precheck/self-checkin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ public_token: link.public_token, form: normalizePayload(form) }),
+        body: JSON.stringify({ public_token: link.public_token, form: normalizePayload(form), exam_files: examFiles }),
       })
       const json = await response.json()
       if (!response.ok) throw new Error(json.error || 'Erro ao enviar check-in')
@@ -206,6 +254,29 @@ export default function PublicPreAtendimentoPage() {
 
           <Area label="Observações administrativas" value={form.administrative_notes} onChange={(v: string) => setForm({ ...form, administrative_notes: v })} placeholder="Ex: documento pendente, necessidade de acessibilidade, preferência de contato." />
 
+          <div className="rounded-3xl border border-emerald-100 bg-emerald-50 p-4 space-y-3 text-sm text-emerald-950">
+            <h2 className="font-bold flex items-center gap-2"><Paperclip className="w-5 h-5" /> Exames recentes (opcional)</h2>
+            <p>Envie fotos ou PDFs de exames dos últimos meses. O profissional recebe tudo organizado antes da consulta. Até {MAX_EXAM_FILES} arquivos de 15 MB.</p>
+            {examFiles.length > 0 && (
+              <ul className="space-y-2">
+                {examFiles.map((file, index) => (
+                  <li key={file.path} className="flex items-center justify-between gap-2 rounded-xl bg-white border border-emerald-100 px-3 py-2">
+                    <span className="truncate">{file.name}</span>
+                    <button type="button" onClick={() => setExamFiles((current) => current.filter((_, i) => i !== index))} className="text-red-700" aria-label={`Remover ${file.name}`}><Trash2 className="w-4 h-4" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {examFiles.length < MAX_EXAM_FILES && (
+              <label className={`inline-flex items-center gap-2 rounded-xl bg-white border border-emerald-200 px-4 py-2 font-semibold cursor-pointer ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
+                {uploading ? 'Enviando...' : 'Adicionar exame'}
+                <input type="file" multiple accept={EXAM_TYPES.join(',')} className="hidden" onChange={(e) => { handleExamFiles(e.target.files); e.target.value = '' }} />
+              </label>
+            )}
+            <Check label="Autorizo que minhas respostas e exames sejam lidos por inteligência artificial (OpenAI) apenas para preparar um resumo ao profissional que vai me atender. Não é diagnóstico." checked={form.consent_exam_ai} onChange={(v: boolean) => setForm({ ...form, consent_exam_ai: v })} />
+          </div>
+
           <div className="rounded-3xl border border-amber-200 bg-amber-50 p-4 space-y-3 text-sm text-amber-950">
             <h2 className="font-bold flex items-center gap-2"><Lock className="w-5 h-5" /> Consentimentos</h2>
             <Check label="Autorizo o uso dos dados informados para organização da chegada, finalidade assistencial e administrativa." checked={form.consent_lgpd} onChange={(v: boolean) => setForm({ ...form, consent_lgpd: v })} />
@@ -218,7 +289,7 @@ export default function PublicPreAtendimentoPage() {
             </div>
           )}
 
-          <button onClick={submitForm} disabled={submitting || missingPreview.length > 0} className="w-full rounded-2xl bg-emerald-700 text-white py-4 font-bold disabled:opacity-50 hover:bg-emerald-800 flex items-center justify-center gap-2">
+          <button onClick={submitForm} disabled={submitting || uploading || missingPreview.length > 0} className="w-full rounded-2xl bg-emerald-700 text-white py-4 font-bold disabled:opacity-50 hover:bg-emerald-800 flex items-center justify-center gap-2">
             {submitting ? <><Loader2 className="w-5 h-5 animate-spin" /> Enviando...</> : <><ClipboardCheck className="w-5 h-5" /> Fazer check-in</>}
           </button>
 

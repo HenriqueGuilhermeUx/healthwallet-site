@@ -16,6 +16,7 @@ import {
   FileText,
   Link as LinkIcon,
   Loader2,
+  Paperclip,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -499,8 +500,10 @@ function SubmissionCard({ item, converting, onConvert }: any) {
           )}
         </div>
       </div>
+      <PrecheckSummaryPanel item={item} />
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         {item.consent_lgpd && <Tag icon={ShieldCheck} text="LGPD autorizado" />}
+        {item.consent_exam_ai && <Tag icon={Sparkles} text="Resumo por IA autorizado" />}
         {item.current_medications && <Tag icon={FileText} text="Medicamentos informados" />}
         {item.allergies && <Tag icon={CheckCircle} text="Alergias informadas" />}
       </div>
@@ -518,4 +521,137 @@ function Loading() {
 
 function Empty({ title, text }: { title: string; text: string }) {
   return <div className="rounded-2xl border border-dashed border-gray-200 p-8 text-center"><Users className="w-10 h-10 text-gray-300 mx-auto mb-3" /><p className="font-bold text-gray-900">{title}</p><p className="text-sm text-gray-500 mt-1">{text}</p></div>
+}
+
+async function authedPost(url: string, body: any) {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sessão expirada. Entre novamente.')
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  })
+  const json = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(json.error || 'Falha na solicitação')
+  return json
+}
+
+// Exames enviados pelo paciente + resumo de 1 página gerado por IA para o profissional revisar.
+function PrecheckSummaryPanel({ item }: { item: any }) {
+  const [files, setFiles] = useState<any[]>(Array.isArray(item.exam_files) ? item.exam_files : [])
+  const [summary, setSummary] = useState<any>(item.ai_summary || null)
+  const [summaryAt, setSummaryAt] = useState<string | null>(item.ai_summary_at || null)
+  const [running, setRunning] = useState('')
+
+  async function openFile(index: number) {
+    try {
+      const json = await authedPost('/api/precheck/file-url', { submissionId: item.id, index })
+      window.open(json.url, '_blank', 'noopener,noreferrer')
+    } catch (error: any) {
+      toast.error(error.message)
+    }
+  }
+
+  async function generate() {
+    try {
+      const current = [...files]
+      for (let index = 0; index < current.length; index += 1) {
+        if (current[index]?.extraction) continue
+        setRunning(`Lendo exame ${index + 1} de ${current.length}...`)
+        const json = await authedPost('/api/precheck/summary', { submissionId: item.id, step: 'extract', fileIndex: index })
+        current[index] = json.file
+        setFiles([...current])
+      }
+      setRunning('Montando o resumo...')
+      const json = await authedPost('/api/precheck/summary', { submissionId: item.id, step: 'summarize' })
+      setSummary(json.summary)
+      setSummaryAt(json.generatedAt)
+      toast.success('Resumo da pré-consulta pronto')
+    } catch (error: any) {
+      toast.error(error.message || 'Não foi possível gerar o resumo')
+    } finally {
+      setRunning('')
+    }
+  }
+
+  if (!files.length && !item.consent_exam_ai) return null
+
+  return (
+    <div className="mt-4 rounded-2xl border border-emerald-100 bg-white p-4 space-y-3">
+      {files.length > 0 && (
+        <div>
+          <p className="text-sm font-semibold text-gray-900 flex items-center gap-2"><Paperclip className="w-4 h-4" /> Exames enviados ({files.length})</p>
+          <ul className="mt-2 grid gap-1">
+            {files.map((file, index) => (
+              <li key={file.path} className="flex items-center justify-between gap-2 text-sm">
+                <span className="truncate text-gray-700">
+                  {file.name}
+                  {file.extraction_error ? <span className="text-amber-700"> • não foi possível ler</span> : file.extraction?.legibility === 'ruim' ? <span className="text-amber-700"> • pouco legível</span> : null}
+                </span>
+                <button onClick={() => openFile(index)} className="text-emerald-700 font-semibold">Abrir</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {item.consent_exam_ai ? (
+        <button onClick={generate} disabled={Boolean(running)} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 text-white px-4 py-2 text-sm font-semibold disabled:opacity-60">
+          {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+          {running || (summary ? 'Atualizar resumo' : 'Gerar resumo para a consulta')}
+        </button>
+      ) : (
+        <p className="text-xs text-gray-500">O paciente não autorizou o resumo por IA. Os exames podem ser abertos normalmente.</p>
+      )}
+
+      {summary && (
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-3 text-sm text-gray-800">
+          <div>
+            <p className="font-bold text-gray-900">{summary.chief_complaint}</p>
+            {summary.patient_report && <p className="mt-1">{summary.patient_report}</p>}
+          </div>
+          {summary.out_of_range?.length > 0 && (
+            <div>
+              <p className="font-semibold text-gray-900">Fora da faixa de referência do laudo</p>
+              <table className="mt-1 w-full text-xs">
+                <thead><tr className="text-left text-gray-500"><th className="py-1">Exame</th><th>Valor</th><th>Referência</th><th>Data</th><th>Arquivo</th></tr></thead>
+                <tbody>
+                  {summary.out_of_range.map((row: any, index: number) => (
+                    <tr key={index} className="border-t border-emerald-100">
+                      <td className="py-1 font-semibold">{row.exam}</td>
+                      <td className={row.direction === 'acima' ? 'text-red-700' : 'text-blue-700'}>{row.value} {row.direction === 'acima' ? '↑' : '↓'}</td>
+                      <td>{row.reference || '—'}</td>
+                      <td>{row.date || '—'}</td>
+                      <td className="truncate max-w-[8rem]">{row.source_file}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <SummaryList title="Medicamentos em uso" items={summary.medications} />
+          <SummaryList title="Alergias" items={summary.allergies} />
+          {summary.exams_overview && <p><strong>Exames:</strong> {summary.exams_overview}</p>}
+          <SummaryList title="Para conversar na consulta" items={summary.topics_to_discuss} />
+          <SummaryList title="Faltou ou ficou ilegível" items={summary.missing_information} />
+          <p className="text-xs text-gray-500 border-t border-emerald-100 pt-2">
+            Gerado por IA a partir do relato e dos exames enviados pelo paciente{summaryAt ? ` em ${new Date(summaryAt).toLocaleString('pt-BR')}` : ''}. Confira os valores no exame original. Não é diagnóstico.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SummaryList({ title, items }: { title: string; items?: string[] }) {
+  if (!items?.length) return null
+  return (
+    <div>
+      <p className="font-semibold text-gray-900">{title}</p>
+      <ul className="list-disc pl-5">
+        {items.map((entry, index) => <li key={index}>{entry}</li>)}
+      </ul>
+    </div>
+  )
 }

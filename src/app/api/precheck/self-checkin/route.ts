@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { sanitizeExamFiles } from '@/lib/server/precheck'
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -80,6 +81,7 @@ function normalizePayload(input: any) {
     consent_lgpd: Boolean(input.consent_lgpd),
     consent_contact: Boolean(input.consent_contact),
     consent_plan_data: Boolean(input.consent_plan_data),
+    consent_exam_ai: Boolean(input.consent_exam_ai),
   }
 }
 
@@ -111,6 +113,8 @@ export async function POST(req: NextRequest) {
     if (missingFields.length) {
       return NextResponse.json({ error: `Campos pendentes: ${missingFields.join(', ')}`, missingFields }, { status: 400 })
     }
+
+    const examFiles = sanitizeExamFiles(body.exam_files, link.id)
 
     const checklist = buildChecklist(payload, link)
     const userAgent = req.headers.get('user-agent') || ''
@@ -145,7 +149,11 @@ export async function POST(req: NextRequest) {
         consent_lgpd: payload.consent_lgpd,
         consent_contact: payload.consent_contact,
         consent_plan_data: payload.consent_plan_data,
-        consent_text: consentText,
+        consent_exam_ai: payload.consent_exam_ai,
+        exam_files: examFiles,
+        consent_text: payload.consent_exam_ai
+          ? `${consentText} Também autorizou a leitura dos exames e respostas por inteligência artificial (OpenAI) para preparar um resumo ao profissional.`
+          : consentText,
         missing_fields: missingFields,
         checklist,
         source_ip: ip,

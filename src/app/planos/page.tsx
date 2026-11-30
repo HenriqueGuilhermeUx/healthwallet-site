@@ -6,49 +6,49 @@ import { PLANS, formatPlanPrice } from '@/lib/plans'
 
 const plans = [
   {
-    code: 'free',
-    name: 'Free Dados',
+    code: 'healthwallet',
+    name: 'HealthWallet',
     price: 'R$ 0',
-    visits: 'Acesso a dados autorizados',
-    description: 'Para entrar na rede MyDataMed e acessar dados que o paciente decide compartilhar.',
+    visits: 'Para pacientes e famílias',
+    description: 'A carteira de saúde permanece grátis: documentos, exames, medicamentos, histórico e compartilhamento autorizado.',
     icon: HeartPulse,
-    cta: 'Cadastrar grátis',
-    href: '/register',
-    features: ['Cadastro profissional', 'Acesso a dados autorizados pelo paciente', 'Visualização de documentos compartilhados', 'Perfil básico'],
+    cta: 'Conhecer HealthWallet',
+    href: '/healthwallet',
+    features: ['Carteira digital de saúde', 'Documentos e exames', 'Medicamentos e histórico', 'Família e cuidadores', 'Compartilhamento com consentimento'],
   },
   {
     code: 'start',
-    name: 'Start',
+    name: PLANS.start.name,
     price: formatPlanPrice(PLANS.start),
-    visits: '100 atendimentos assistidos/mês',
-    description: 'Para começar com consultório digital, página profissional, agenda, IA, cobrança e financeiro básico.',
+    visits: `${PLANS.start.visits} atendimentos assistidos/mês`,
+    description: PLANS.start.description,
     icon: Stethoscope,
-    cta: 'Começar no Start',
+    cta: 'Começar no Solo',
     href: '/register?plan=start',
-    features: ['Landing page e bio link', 'Agenda e pré-atendimento', 'Anamnese e IA assistiva', 'Serviços e pacotes', 'Cobranças diretas ou pela plataforma', 'Contas a pagar e receber', 'CRM básico'],
+    features: ['IA assistiva e voz → dados', 'Prontuário eletrônico', 'Receitas e documentos digitais', 'Assinatura e envio no fluxo habilitado', 'Teleconsulta', 'Agenda e pré-atendimento', 'Financeiro essencial'],
   },
   {
     code: 'pro',
-    name: 'Pro',
+    name: PLANS.pro.name,
     price: formatPlanPrice(PLANS.pro),
-    visits: '200 atendimentos assistidos/mês',
-    description: 'Para operar melhor, automatizar relacionamento e usar MODO como assistente de produtividade.',
+    visits: `${PLANS.pro.visits} atendimentos assistidos/mês`,
+    description: PLANS.pro.description,
     icon: Zap,
-    cta: 'Ir para o Pro',
+    cta: 'Começar como clínica',
     href: '/register?plan=pro',
     featured: true,
-    features: ['Tudo do Start', 'MODO incluída com franquia', 'CRM completo', 'Automações de retorno', 'Transcrição/resumo avançado', 'Fluxo de caixa e relatórios', '1 assistente/secretária'],
+    features: ['Tudo do Solo', 'Recepção digital', 'Permissões por função', 'CRM e retornos', 'Automações', 'Fluxo de caixa e relatórios', 'Franquia MODO'],
   },
   {
     code: 'clinic',
-    name: 'Clinic',
+    name: PLANS.clinic.name,
     price: formatPlanPrice(PLANS.clinic),
-    visits: '400 atendimentos assistidos/mês',
-    description: 'Para clínicas e equipes com recepção digital, fila, múltiplos profissionais e operação gerencial.',
+    visits: `${PLANS.clinic.visits} atendimentos assistidos/mês`,
+    description: PLANS.clinic.description,
     icon: Building2,
-    cta: 'Conhecer Clinic',
+    cta: 'Conhecer Clínica Pro',
     href: '/register?plan=clinic',
-    features: ['Recepção digital por QR Code', 'Múltiplos profissionais', 'Permissões por função', 'Financeiro por equipe/unidade', 'Repasses', 'Dashboards gerenciais', 'MODO para equipe'],
+    features: ['Tudo do Clínica', 'Maior franquia de IA', 'Mais créditos MODO', 'Relatórios gerenciais', 'Operação de equipe', 'CRM avançado', 'Recepção e gestão clínica'],
   },
 ]
 
@@ -61,9 +61,9 @@ export default function PlanosPage() {
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-emerald-100 mb-6">
             <Sparkles className="w-4 h-4" /> MyDataMed Consultório Digital
           </div>
-          <h1 className="text-4xl md:text-6xl font-bold leading-tight">Planos por volume de atendimentos, com backoffice desde o começo.</h1>
+          <h1 className="text-4xl md:text-6xl font-bold leading-tight">Planos simples para consultórios e clínicas pequenas.</h1>
           <p className="text-white/75 text-lg md:text-xl mt-5">
-            Todos os planos pagos nascem com agenda, página profissional, bio link, IA assistiva, CRM, pacotes, cobrança, contas a pagar/receber e backoffice. A diferença está no volume, automação, MODO e operação de equipe.
+            O paciente usa o HealthWallet gratuitamente. A cobrança acontece na operação profissional: IA, voz, prontuário, documentos, teleconsulta, agenda, recepção e gestão.
           </p>
         </div>
       </section>
@@ -73,16 +73,16 @@ export default function PlanosPage() {
       </section>
 
       <section className="grid lg:grid-cols-3 gap-5">
-        <InfoCard title="Start" text="Começar a atender com aparência profissional, página própria, agenda, IA e financeiro essencial." />
-        <InfoCard title="Pro" text="Operar e crescer: mais atendimentos, MODO, CRM completo, automações, relatórios e assistente." />
-        <InfoCard title="Clinic" text="Gerir equipe, recepção digital, fila, múltiplos profissionais, permissões, repasses e controle gerencial." />
+        <InfoCard title={PLANS.start.name} text="Para o profissional que quer sair de agenda + papel + WhatsApp + ferramentas soltas e operar tudo em uma jornada simples." />
+        <InfoCard title={PLANS.pro.name} text="Para clínicas pequenas que precisam de recepção, equipe, CRM e uma visão operacional única." />
+        <InfoCard title={PLANS.clinic.name} text="Para clínicas em crescimento que precisam de automação, indicadores e maior capacidade de IA." />
       </section>
 
       <section className="rounded-[2rem] bg-emerald-50 border border-emerald-100 p-8 md:p-10 grid md:grid-cols-[1fr_auto] gap-6 items-center">
         <div>
-          <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">Acesso a dados continua grátis.</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">HealthWallet continua grátis para o paciente.</h2>
           <p className="text-emerald-900/75 mt-2">
-            Monetização acontece quando o profissional quer operar consultório digital: atender, cobrar, documentar, automatizar e crescer.
+            A carteira gratuita melhora a continuidade do cuidado e torna o MyDataMed mais útil sem criar barreira para o paciente.
           </p>
         </div>
         <Link href="/register" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-4 text-white font-semibold hover:bg-emerald-800">

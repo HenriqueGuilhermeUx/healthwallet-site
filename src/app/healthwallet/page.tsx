@@ -55,30 +55,22 @@ export default function HealthWalletPage() {
       <FeatureGrid features={hwFeatures} />
 
       <section className="max-w-7xl mx-auto px-4 pb-16">
-        <div className="overflow-hidden rounded-[2rem] border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-7 md:p-10">
-          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-8 items-center">
+        <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-50 p-7 md:p-10">
+          <div className="grid lg:grid-cols-[1.05fr_0.95fr] gap-8 items-center">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-sm font-bold text-emerald-800">
-                <icons.HeartPulse className="w-4 h-4" /> MyDataMed Concierge
+              <div className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold text-slate-700 border border-slate-200">
+                <icons.Sparkles className="w-4 h-4" /> Ajuda inteligente
               </div>
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight mt-5">Sua saúde organizada. E, quando precisar, acompanhada.</h2>
-              <p className="text-gray-600 mt-5 text-lg max-w-3xl">O Concierge é a camada de acompanhamento humano do ecossistema MyDataMed. Ele conecta o HealthWallet a uma equipe de referência para ajudar a coordenar solicitações, retornos e próximos passos do cuidado, sempre com consentimento.</p>
-              <div className="flex flex-wrap gap-3 mt-7">
-                <Link href="/concierge" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700">
-                  Conhecer Concierge <icons.ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link href="/healthwallet" className="inline-flex items-center rounded-xl border border-emerald-200 bg-white px-5 py-3 font-semibold text-emerald-800 hover:bg-emerald-50">
-                  HealthWallet continua no centro
-                </Link>
-              </div>
+              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight mt-5">Entenda melhor os próximos passos da sua jornada de saúde.</h2>
+              <p className="text-gray-600 mt-5 text-lg max-w-3xl">A inteligência do HealthWallet pode ajudar a organizar dúvidas sobre autorizações, negativas, reembolsos, documentos, planos de saúde e direitos do paciente, sempre como orientação informativa e sem substituir avaliação médica ou jurídica.</p>
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               {[
-                { icon: icons.Users, title: 'Equipe de referência', text: 'Um ponto humano de acompanhamento para a jornada de cuidado.' },
-                { icon: icons.MessageCircle, title: 'Continuidade', text: 'Solicitações, retornos e próximos passos mais organizados.' },
-                { icon: icons.ShieldCheck, title: 'Com consentimento', text: 'O acesso ao contexto acontece de forma autorizada e controlada.' },
-                { icon: icons.Stethoscope, title: 'Escalonamento humano', text: 'A enfermagem acompanha e o médico de referência é acionado quando necessário.' },
-              ].map((item) => <div key={item.title} className="rounded-3xl bg-white border border-emerald-100 p-5 shadow-sm"><item.icon className="w-7 h-7 text-emerald-700 mb-4" /><h3 className="font-bold text-gray-900">{item.title}</h3><p className="text-sm text-gray-600 mt-2">{item.text}</p></div>)}
+                { icon: icons.MessageCircle, title: 'Planos de saúde', text: 'Ajuda a entender solicitações, negativas, reembolso e próximos passos.' },
+                { icon: icons.ClipboardList, title: 'Documentos', text: 'Organiza o que pode ser necessário para cada situação.' },
+                { icon: icons.ShieldCheck, title: 'Privacidade', text: 'O contexto é usado dentro das permissões e consentimentos do paciente.' },
+                { icon: icons.HeartPulse, title: 'Continuidade', text: 'Mantém a jornada organizada para consultas, retornos e pendências.' },
+              ].map((item) => <div key={item.title} className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm"><item.icon className="w-7 h-7 text-emerald-700 mb-4" /><h3 className="font-bold text-gray-900">{item.title}</h3><p className="text-sm text-gray-600 mt-2">{item.text}</p></div>)}
             </div>
           </div>
         </div>

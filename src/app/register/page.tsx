@@ -47,9 +47,9 @@ const STATES = [
 ]
 
 const PLANS = [
-  { code: 'start', name: 'Start', price: 'R$ 129/mês', visits: '100 atendimentos', description: 'Para começar com consultório digital, agenda, página, IA, CRM e backoffice.' },
-  { code: 'pro', name: 'Pro', price: 'R$ 199/mês', visits: '200 atendimentos', description: 'Para operar e crescer com MODO, CRM avançado, automações e assistente.' },
-  { code: 'clinic', name: 'Clinic', price: 'R$ 399/mês', visits: '400 atendimentos', description: 'Para clínicas/equipes com recepção digital, múltiplos profissionais e gestão.' },
+  { code: 'start', name: 'Solo', price: 'R$ 99/mês', visits: '1 profissional', description: 'IA, voz → dados, prontuário, documentos, teleconsulta, agenda e financeiro essencial.' },
+  { code: 'pro', name: 'Clínica', price: 'R$ 229/mês', visits: 'até 5 profissionais', description: 'Recepção, equipe, permissões, CRM, operação clínica e visão gerencial.' },
+  { code: 'clinic', name: 'Clínica Pro', price: 'R$ 449/mês', visits: 'até 10 profissionais', description: 'Mais automação, relatórios, CRM avançado e maior franquia de IA.' },
 ]
 
 function inferTemplate(professionalType: string) {
@@ -216,12 +216,12 @@ export default function RegisterPage() {
           <div className="relative">
             <div className="w-14 h-14 rounded-2xl bg-emerald-500 flex items-center justify-center mb-5"><Heart className="w-7 h-7" /></div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-emerald-100 mb-4"><Sparkles className="w-4 h-4" /> Consultório digital pronto</div>
-            <h1 className="text-3xl md:text-5xl font-bold leading-tight">Comece com página, agenda, IA, CRM e backoffice.</h1>
+            <h1 className="text-3xl md:text-5xl font-bold leading-tight">Comece com IA, voz, prontuário, documentos, teleconsulta e backoffice.</h1>
             <p className="text-white/70 mt-4">O cadastro já cria sua estrutura inicial: plano, dados comerciais, página/bio link, controle de atendimentos e base de backoffice.</p>
             <div className="grid gap-3 mt-6 text-sm">
               <Benefit icon={Stethoscope} text="Médicos e profissionais de saúde no centro da operação" />
               <Benefit icon={LinkIcon} text="Página pública editável no formato mydatamed.com/seu-link" />
-              <Benefit icon={WalletCards} text="Planos por volume: 100, 200 ou 400 atendimentos" />
+              <Benefit icon={WalletCards} text="Planos por estrutura: 1, até 5 ou até 10 profissionais" />
               <Benefit icon={ShieldCheck} text="IA assistiva: o profissional valida, assina e se responsabiliza" />
             </div>
           </div>
@@ -255,7 +255,7 @@ export default function RegisterPage() {
                   <button key={plan.code} type="button" onClick={() => setFormData(prev => ({ ...prev, planCode: plan.code }))} className={`rounded-2xl border p-4 text-left transition-all ${formData.planCode === plan.code ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-500/10' : 'border-gray-100 bg-gray-50 hover:bg-white'}`}>
                     <p className="font-bold text-gray-900">{plan.name}</p>
                     <p className="text-2xl font-bold text-emerald-700 mt-1">{plan.price}</p>
-                    <p className="text-sm font-semibold text-gray-700 mt-1">{plan.visits}/mês</p>
+                    <p className="text-sm font-semibold text-gray-700 mt-1">{plan.visits}</p>
                     <p className="text-xs text-gray-500 mt-2">{plan.description}</p>
                   </button>
                 ))}

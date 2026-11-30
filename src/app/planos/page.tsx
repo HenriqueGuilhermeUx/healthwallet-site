@@ -5,49 +5,49 @@ import { ArrowRight, BadgeCheck, Building2, CheckCircle, HeartPulse, Sparkles, S
 
 const plans = [
   {
-    code: 'free',
-    name: 'Free Dados',
+    code: 'healthwallet',
+    name: 'HealthWallet',
     price: 'R$ 0',
-    visits: 'Acesso a dados autorizados',
-    description: 'Para entrar na rede MyDataMed e acessar dados que o paciente decide compartilhar.',
+    seats: 'Para pacientes e famílias',
+    description: 'A carteira de saúde permanece grátis: documentos, exames, medicamentos, histórico e compartilhamento autorizado.',
     icon: HeartPulse,
-    cta: 'Cadastrar grátis',
-    href: '/register',
-    features: ['Cadastro profissional', 'Acesso a dados autorizados pelo paciente', 'Visualização de documentos compartilhados', 'Perfil básico'],
+    cta: 'Conhecer HealthWallet',
+    href: '/healthwallet',
+    features: ['Carteira digital de saúde', 'Documentos e exames', 'Medicamentos e histórico', 'Família e cuidadores', 'Compartilhamento com consentimento'],
   },
   {
-    code: 'start',
-    name: 'Start',
-    price: 'R$ 129/mês',
-    visits: '100 atendimentos assistidos/mês',
-    description: 'Para começar com consultório digital, página profissional, agenda, IA, cobrança e financeiro básico.',
+    code: 'solo',
+    name: 'Solo',
+    price: 'R$ 99/mês',
+    seats: '1 profissional',
+    description: 'Para o consultório que quer atender, documentar, prescrever e administrar sem juntar várias ferramentas.',
     icon: Stethoscope,
-    cta: 'Começar no Start',
-    href: '/register?plan=start',
-    features: ['Landing page e bio link', 'Agenda e pré-atendimento', 'Anamnese e IA assistiva', 'Serviços e pacotes', 'Cobranças diretas ou pela plataforma', 'Contas a pagar e receber', 'CRM básico'],
-  },
-  {
-    code: 'pro',
-    name: 'Pro',
-    price: 'R$ 199/mês',
-    visits: '200 atendimentos assistidos/mês',
-    description: 'Para operar melhor, automatizar relacionamento e usar MODO como assistente de produtividade.',
-    icon: Zap,
-    cta: 'Ir para o Pro',
-    href: '/register?plan=pro',
-    featured: true,
-    features: ['Tudo do Start', 'MODO incluída com franquia', 'CRM completo', 'Automações de retorno', 'Transcrição/resumo avançado', 'Fluxo de caixa e relatórios', '1 assistente/secretária'],
+    cta: 'Começar no Solo',
+    href: '/register?plan=solo',
+    features: ['IA assistiva e voz → dados', 'Prontuário eletrônico', 'Receitas e documentos digitais', 'Assinatura e envio no fluxo habilitado', 'Teleconsulta', 'Agenda e pré-atendimento', 'Financeiro essencial'],
   },
   {
     code: 'clinic',
-    name: 'Clinic',
-    price: 'R$ 399/mês',
-    visits: '400 atendimentos assistidos/mês',
-    description: 'Para clínicas e equipes com recepção digital, fila, múltiplos profissionais e operação gerencial.',
+    name: 'Clínica',
+    price: 'R$ 229/mês',
+    seats: 'Até 5 profissionais',
+    description: 'Para clínica pequena com equipe, recepção e necessidade de padronizar atendimento e operação.',
     icon: Building2,
-    cta: 'Conhecer Clinic',
+    cta: 'Começar como clínica',
     href: '/register?plan=clinic',
-    features: ['Recepção digital por QR Code', 'Múltiplos profissionais', 'Permissões por função', 'Financeiro por equipe/unidade', 'Repasses', 'Dashboards gerenciais', 'MODO para equipe'],
+    featured: true,
+    features: ['Tudo do Solo', 'Até 5 profissionais', 'Recepção digital', 'Permissões por função', 'Agenda por profissional', 'CRM e retornos', 'Financeiro e visão da equipe'],
+  },
+  {
+    code: 'clinic_pro',
+    name: 'Clínica Pro',
+    price: 'R$ 449/mês',
+    seats: 'Até 10 profissionais',
+    description: 'Para operação maior, com mais automação, indicadores e uso intensivo de IA.',
+    icon: Zap,
+    cta: 'Conhecer Clínica Pro',
+    href: '/register?plan=clinic_pro',
+    features: ['Tudo do Clínica', 'Até 10 profissionais', 'Maior franquia de IA', 'Automações de retorno', 'CRM avançado', 'Relatórios gerenciais', 'Fluxos de equipe e acompanhamento'],
   },
 ]
 
@@ -58,11 +58,11 @@ export default function PlanosPage() {
         <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl" />
         <div className="relative max-w-4xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-emerald-100 mb-6">
-            <Sparkles className="w-4 h-4" /> MyDataMed Consultório Digital
+            <Sparkles className="w-4 h-4" /> MyDataMed
           </div>
-          <h1 className="text-4xl md:text-6xl font-bold leading-tight">Planos por volume de atendimentos, com backoffice desde o começo.</h1>
+          <h1 className="text-4xl md:text-6xl font-bold leading-tight">Planos simples para consultórios e clínicas pequenas.</h1>
           <p className="text-white/75 text-lg md:text-xl mt-5">
-            Todos os planos pagos nascem com agenda, página profissional, bio link, IA assistiva, CRM, pacotes, cobrança, contas a pagar/receber e backoffice. A diferença está no volume, automação, MODO e operação de equipe.
+            O paciente usa o HealthWallet gratuitamente. A cobrança acontece na operação profissional: IA, voz, prontuário, documentos, teleconsulta, agenda, recepção e gestão.
           </p>
         </div>
       </section>
@@ -71,21 +71,26 @@ export default function PlanosPage() {
         {plans.map((plan) => <PlanCard key={plan.code} plan={plan} />)}
       </section>
 
-      <section className="grid lg:grid-cols-3 gap-5">
-        <InfoCard title="Start" text="Começar a atender com aparência profissional, página própria, agenda, IA e financeiro essencial." />
-        <InfoCard title="Pro" text="Operar e crescer: mais atendimentos, MODO, CRM completo, automações, relatórios e assistente." />
-        <InfoCard title="Clinic" text="Gerir equipe, recepção digital, fila, múltiplos profissionais, permissões, repasses e controle gerencial." />
+      <section className="rounded-[2rem] bg-emerald-50 border border-emerald-100 p-8 md:p-10">
+        <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">A lógica é simples: pagar pelo trabalho que o sistema economiza.</h2>
+        <p className="text-emerald-900/75 mt-3 max-w-4xl">
+          O MyDataMed inclui uma franquia adequada de IA em cada plano. Uso extraordinário acima da franquia poderá ser cobrado por consumo, sem obrigar o consultório a subir de plano apenas por alguns atendimentos extras.
+        </p>
       </section>
 
-      <section className="rounded-[2rem] bg-emerald-50 border border-emerald-100 p-8 md:p-10 grid md:grid-cols-[1fr_auto] gap-6 items-center">
+      <section className="grid lg:grid-cols-3 gap-5">
+        <InfoCard title="Solo" text="Para o profissional que quer sair de agenda + papel + WhatsApp + ferramentas soltas e operar tudo em uma jornada simples." />
+        <InfoCard title="Clínica" text="Para equipes pequenas que precisam de recepção, múltiplos profissionais, permissões e uma visão operacional única." />
+        <InfoCard title="Clínica Pro" text="Para clínicas em crescimento que precisam de automação, indicadores, CRM e maior capacidade de IA." />
+      </section>
+
+      <section className="rounded-[2rem] bg-slate-950 text-white p-8 md:p-10 grid md:grid-cols-[1fr_auto] gap-6 items-center">
         <div>
-          <h2 className="text-2xl md:text-3xl font-bold text-emerald-950">Acesso a dados continua grátis.</h2>
-          <p className="text-emerald-900/75 mt-2">
-            Monetização acontece quando o profissional quer operar consultório digital: atender, cobrar, documentar, automatizar e crescer.
-          </p>
+          <h2 className="text-2xl md:text-3xl font-bold">HealthWallet continua grátis para o paciente.</h2>
+          <p className="text-white/70 mt-2">A carteira gratuita melhora a continuidade do cuidado e torna o MyDataMed mais útil para o profissional sem criar barreira para o paciente.</p>
         </div>
-        <Link href="/register" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-6 py-4 text-white font-semibold hover:bg-emerald-800">
-          Criar conta <ArrowRight className="w-5 h-5" />
+        <Link href="/register" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-4 text-white font-semibold hover:bg-emerald-600">
+          Criar conta profissional <ArrowRight className="w-5 h-5" />
         </Link>
       </section>
     </main>
@@ -104,7 +109,7 @@ function PlanCard({ plan }: any) {
         {plan.featured && <BadgeCheck className="w-5 h-5 text-emerald-300" />}
       </div>
       <p className="text-3xl font-bold mt-3">{plan.price}</p>
-      <p className={`font-semibold mt-2 ${plan.featured ? 'text-emerald-200' : 'text-emerald-700'}`}>{plan.visits}</p>
+      <p className={`font-semibold mt-2 ${plan.featured ? 'text-emerald-200' : 'text-emerald-700'}`}>{plan.seats}</p>
       <p className={`text-sm mt-3 min-h-[72px] ${plan.featured ? 'text-white/65' : 'text-gray-600'}`}>{plan.description}</p>
       <div className="space-y-2 mt-5 mb-6">
         {plan.features.map((feature: string) => (

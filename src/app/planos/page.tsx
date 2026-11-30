@@ -23,7 +23,7 @@ const plans = [
     description: 'Para o consultório que quer atender, documentar, prescrever e administrar sem juntar várias ferramentas.',
     icon: Stethoscope,
     cta: 'Começar no Solo',
-    href: '/register?plan=solo',
+    href: '/register?plan=start',
     features: ['IA assistiva e voz → dados', 'Prontuário eletrônico', 'Receitas e documentos digitais', 'Assinatura e envio no fluxo habilitado', 'Teleconsulta', 'Agenda e pré-atendimento', 'Financeiro essencial'],
   },
   {
@@ -34,7 +34,7 @@ const plans = [
     description: 'Para clínica pequena com equipe, recepção e necessidade de padronizar atendimento e operação.',
     icon: Building2,
     cta: 'Começar como clínica',
-    href: '/register?plan=clinic',
+    href: '/register?plan=pro',
     featured: true,
     features: ['Tudo do Solo', 'Até 5 profissionais', 'Recepção digital', 'Permissões por função', 'Agenda por profissional', 'CRM e retornos', 'Financeiro e visão da equipe'],
   },
@@ -46,7 +46,7 @@ const plans = [
     description: 'Para operação maior, com mais automação, indicadores e uso intensivo de IA.',
     icon: Zap,
     cta: 'Conhecer Clínica Pro',
-    href: '/register?plan=clinic_pro',
+    href: '/register?plan=clinic',
     features: ['Tudo do Clínica', 'Até 10 profissionais', 'Maior franquia de IA', 'Automações de retorno', 'CRM avançado', 'Relatórios gerenciais', 'Fluxos de equipe e acompanhamento'],
   },
 ]

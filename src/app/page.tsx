@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
+import { LOWEST_PAID_PRICE_LABEL, PLANS, formatPlanPrice } from '@/lib/plans'
 import {
   CTA,
   FeatureCard,
@@ -30,102 +31,103 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-white">
       <PublicHeader />
+
       <Hero
         eyebrow="MyDataMed + HealthWallet"
-        title="Consultório digital para profissionais. Carteira de saúde para pacientes."
-        subtitle="Um ecossistema brasileiro para organizar atendimento, dados autorizados, agenda, recepção por QR Code, prontuário eletrônico, IA assistiva, cobranças, recibos, backoffice e continuidade do cuidado."
-        primaryHref="/mydatamed"
-        primaryLabel="Conhecer MyDataMed"
+        title="Atenda. Fale. A IA organiza."
+        subtitle="Tecnologia simples para consultórios e clínicas: voz que vira dado clínico, prontuário inteligente, receitas e documentos digitais, assinatura, envio ao paciente, teleconsulta, agenda e backoffice — sem transformar a rotina em um sistema complicado."
+        primaryHref="/register"
+        primaryLabel="Começar no MyDataMed"
         secondaryHref="/healthwallet"
-        secondaryLabel="Conhecer HealthWallet"
+        secondaryLabel="HealthWallet grátis"
       >
         <ProductCard />
       </Hero>
 
       <SectionIntro
-        eyebrow="Lançamento"
-        title="Duas portas de entrada. Uma jornada conectada."
-        text="O MyDataMed organiza a operação do profissional e da clínica. O HealthWallet ajuda o paciente e a família a organizarem dados de saúde e compartilharem informações com consentimento."
+        eyebrow="Menos trabalho administrativo"
+        title="Tecnologia de clínica grande. Simples para consultório pequeno."
+        text="O MyDataMed foi desenhado para reduzir cliques, digitação e ferramentas separadas. A IA organiza a informação; o profissional revisa, valida, assina e decide."
       />
+
+      <section className="max-w-7xl mx-auto px-4 pb-16 grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <FeatureCard icon={icons.Bot} title="Voz → dados" text="Transforme a conversa clínica em resumo, evolução e dados estruturados para revisão." />
+        <FeatureCard icon={icons.FileText} title="Receita → assinatura → envio" text="Gere documentos no fluxo habilitado, revise, assine e entregue ao paciente digitalmente." />
+        <FeatureCard icon={icons.MonitorSmartphone} title="Teleconsulta integrada" text="Atenda remotamente com agenda, histórico, prontuário e documentos conectados." />
+        <FeatureCard icon={icons.CalendarDays} title="Agenda e operação" text="Pré-atendimento, retornos, cobrança, recibos e organização do consultório em um só lugar." />
+      </section>
 
       <section className="max-w-7xl mx-auto px-4 pb-16 grid lg:grid-cols-2 gap-5">
         <div className="rounded-[2rem] bg-slate-950 text-white p-8 md:p-10">
           <icons.Stethoscope className="w-10 h-10 text-emerald-300 mb-5" />
-          <h2 className="text-3xl font-bold">MyDataMed</h2>
-          <p className="text-white/70 mt-4 text-lg">Consultório digital e backoffice para médicos, profissionais de saúde e clínicas atenderem, documentarem, cobrarem e acompanharem pacientes.</p>
+          <p className="text-emerald-300 font-bold text-sm uppercase tracking-wide">Para profissionais e clínicas</p>
+          <h2 className="text-3xl md:text-4xl font-bold mt-2">MyDataMed</h2>
+          <p className="text-white/70 mt-4 text-lg">O consultório digital para atender, documentar, prescrever, assinar, enviar, acompanhar e administrar com menos trabalho manual.</p>
           <div className="grid sm:grid-cols-2 gap-3 mt-6">
-            {['Agenda', 'Recepção por QR Code', 'Prontuário eletrônico', 'Cobranças e recibos'].map((item) => <div key={item} className="rounded-2xl bg-white/10 border border-white/10 p-3 text-sm">{item}</div>)}
+            {['IA assistiva e voz', 'Prontuário eletrônico', 'Receitas e documentos', 'Teleconsulta e agenda'].map((item) => <div key={item} className="rounded-2xl bg-white/10 border border-white/10 p-3 text-sm">{item}</div>)}
           </div>
-          <Link href="/mydatamed" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-bold text-white hover:bg-emerald-600">Ver MyDataMed <icons.ArrowRight className="w-4 h-4" /></Link>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <Link href="/mydatamed" className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-bold text-white hover:bg-emerald-600">Conhecer MyDataMed <icons.ArrowRight className="w-4 h-4" /></Link>
+            <Link href="/planos" className="inline-flex items-center rounded-xl border border-white/15 bg-white/10 px-5 py-3 font-semibold text-white hover:bg-white/15">Planos a partir de {LOWEST_PAID_PRICE_LABEL}</Link>
+          </div>
         </div>
 
         <div className="rounded-[2rem] bg-emerald-50 border border-emerald-100 p-8 md:p-10">
           <icons.WalletCards className="w-10 h-10 text-emerald-700 mb-5" />
-          <h2 className="text-3xl font-bold text-gray-900">HealthWallet</h2>
-          <p className="text-gray-600 mt-4 text-lg">Carteira digital para pacientes e famílias organizarem dados, documentos, exames, medicamentos e compartilharem informações com consentimento.</p>
+          <p className="text-emerald-700 font-bold text-sm uppercase tracking-wide">Grátis para pacientes</p>
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mt-2">HealthWallet</h2>
+          <p className="text-gray-600 mt-4 text-lg">A carteira de saúde do paciente: documentos, exames, medicamentos, histórico e compartilhamento autorizado. O paciente não paga para manter sua saúde organizada.</p>
           <div className="grid sm:grid-cols-2 gap-3 mt-6">
-            {['Dados de saúde', 'Documentos e exames', 'Família', 'Compartilhamento autorizado'].map((item) => <div key={item} className="rounded-2xl bg-white border border-emerald-100 p-3 text-sm text-gray-700">{item}</div>)}
+            {['Dados e documentos', 'Exames e medicamentos', 'Família e cuidadores', 'Compartilhamento autorizado'].map((item) => <div key={item} className="rounded-2xl bg-white border border-emerald-100 p-3 text-sm text-gray-700">{item}</div>)}
           </div>
-          <Link href="/healthwallet" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 font-bold text-white hover:bg-slate-800">Ver HealthWallet <icons.ArrowRight className="w-4 h-4" /></Link>
-        </div>
-      </section>
-
-      <section className="max-w-7xl mx-auto px-4 pb-16">
-        <div className="overflow-hidden rounded-[2rem] border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-8 md:p-10">
-          <div className="grid lg:grid-cols-[1.08fr_0.92fr] gap-8 items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-sm font-bold text-emerald-800">
-                <icons.HeartPulse className="w-4 h-4" /> MyDataMed Concierge
-              </div>
-              <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight mt-5">Sua saúde organizada. E, quando precisar, acompanhada.</h2>
-              <p className="text-gray-600 mt-5 text-lg max-w-3xl">O HealthWallet continua sendo onde a saúde do paciente mora. O Concierge acrescenta acompanhamento humano para ajudar a organizar solicitações, retornos e próximos passos — com enfermagem de referência e escalonamento médico quando necessário.</p>
-              <div className="flex flex-col sm:flex-row gap-3 mt-7">
-                <Link href="/concierge" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700">
-                  Conhecer Concierge <icons.ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link href="/healthwallet" className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-white px-5 py-3 font-semibold text-emerald-800 hover:bg-emerald-50">
-                  Ver HealthWallet
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4">
-              {[
-                { icon: icons.Users, title: 'Enfermeiro de referência', text: 'Um ponto humano para acompanhar solicitações, retornos e continuidade.' },
-                { icon: icons.Stethoscope, title: 'Médico de referência', text: 'É acionado quando houver necessidade de avaliação médica.' },
-                { icon: icons.ShieldCheck, title: 'Com consentimento', text: 'O HealthWallet permanece no centro e o contexto é acessado de forma autorizada.' },
-                { icon: icons.MessageCircle, title: 'Próximos passos', text: 'Mais organização para transformar pendências em uma jornada coordenada.' },
-              ].map((item) => <div key={item.title} className="rounded-3xl bg-white border border-emerald-100 p-5 shadow-sm"><item.icon className="w-7 h-7 text-emerald-700 mb-4" /><h3 className="font-bold text-gray-900">{item.title}</h3><p className="text-sm text-gray-600 mt-2">{item.text}</p></div>)}
-            </div>
-          </div>
+          <Link href="/healthwallet" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 font-bold text-white hover:bg-slate-800">Conhecer HealthWallet <icons.ArrowRight className="w-4 h-4" /></Link>
         </div>
       </section>
 
       <section className="bg-gray-50 border-y border-gray-100 py-16">
         <div className="max-w-7xl mx-auto px-4">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <p className="text-emerald-700 font-bold text-sm uppercase tracking-wide mb-3">Escolha seu caminho</p>
-            <h2 className="text-3xl md:text-5xl font-bold text-gray-900">Páginas claras para cada público.</h2>
+            <p className="text-emerald-700 font-bold text-sm uppercase tracking-wide mb-3">Planos simples</p>
+            <h2 className="text-3xl md:text-5xl font-bold text-gray-900">Pague pela operação profissional. Não pelo paciente.</h2>
+            <p className="text-gray-600 mt-4 text-lg">HealthWallet permanece grátis. O MyDataMed cresce com o volume e a complexidade da operação.</p>
           </div>
-          <div className="grid md:grid-cols-3 gap-4">
-            <FeatureCard icon={icons.Stethoscope} title="Para médicos" text="Consultório digital para começar ou migrar operação com agenda, atendimento, prontuário, cobrança e MODO." />
-            <FeatureCard icon={icons.Users} title="Para clínicas" text="Recepção digital, fila, equipe, agenda, backoffice, financeiro e prontuário para operação clínica." />
-            <FeatureCard icon={icons.HeartPulse} title="Para pacientes" text="HealthWallet para organizar informações de saúde e compartilhar dados com consentimento." />
+          <div className="grid lg:grid-cols-3 gap-4">
+            {[
+              { name: PLANS.start.name, price: formatPlanPrice(PLANS.start), text: '100 atendimentos assistidos/mês. IA, voz, prontuário, documentos, teleconsulta, agenda e financeiro essencial.' },
+              { name: PLANS.pro.name, price: formatPlanPrice(PLANS.pro), text: '200 atendimentos assistidos/mês. CRM, automações, recepção e operação de clínica pequena.' },
+              { name: PLANS.clinic.name, price: formatPlanPrice(PLANS.clinic), text: '400 atendimentos assistidos/mês. Maior franquia de IA, relatórios, equipe e operação gerencial.' },
+            ].map((plan) => (
+              <div key={plan.name} className="rounded-[2rem] bg-white border border-gray-100 shadow-sm p-7">
+                <p className="text-emerald-700 font-bold">{plan.name}</p>
+                <h3 className="text-3xl font-bold text-gray-900 mt-2">{plan.price}</h3>
+                <p className="text-gray-600 mt-4">{plan.text}</p>
+              </div>
+            ))}
           </div>
-          <div className="flex flex-col sm:flex-row justify-center gap-3 mt-8">
-            <Link href="/para-medicos" className="rounded-xl bg-slate-950 text-white px-5 py-3 font-semibold text-center">Médicos</Link>
-            <Link href="/para-clinicas" className="rounded-xl bg-slate-950 text-white px-5 py-3 font-semibold text-center">Clínicas</Link>
-            <Link href="/para-pacientes" className="rounded-xl bg-slate-950 text-white px-5 py-3 font-semibold text-center">Pacientes</Link>
+          <div className="text-center mt-7">
+            <Link href="/planos" className="inline-flex items-center gap-2 rounded-xl bg-slate-950 text-white px-6 py-3 font-semibold hover:bg-slate-800">Comparar planos <icons.ArrowRight className="w-4 h-4" /></Link>
           </div>
         </div>
       </section>
 
+      <section className="max-w-7xl mx-auto px-4 py-16">
+        <div className="rounded-[2rem] border border-blue-100 bg-blue-50 p-8 md:p-10 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
+          <div>
+            <p className="text-blue-700 font-bold text-sm uppercase tracking-wide">Setor público</p>
+            <h2 className="text-3xl md:text-4xl font-bold text-blue-950 mt-2">Uma camada complementar ao SUS, não mais um prontuário para substituir o que já existe.</h2>
+            <p className="text-blue-900/75 mt-4 max-w-4xl">A entrada proposta é HealthWallet para o cidadão + visão longitudinal autorizada para profissionais + voz e organização de dados. Agenda, telessaúde e automações entram depois, como módulos opcionais do município.</p>
+          </div>
+          <Link href="/prefeituras" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 text-white px-6 py-4 font-semibold hover:bg-blue-800">Ver proposta pública <icons.ArrowRight className="w-5 h-5" /></Link>
+        </div>
+      </section>
+
       <CTA
-        title="Pronto para publicar, divulgar e testar com pilotos."
-        text="Use as páginas públicas para explicar o ecossistema, captar médicos, clínicas e pacientes, e transformar a narrativa em campanha de mídia."
+        title="Menos digitação. Mais tempo para cuidar."
+        text="Comece com MyDataMed no consultório e deixe o HealthWallet gratuito acompanhar o paciente antes, durante e depois da consulta."
         href="/register"
         label="Criar conta profissional"
       />
+
       <PublicFooter />
     </main>
   )

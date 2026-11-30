@@ -10,12 +10,12 @@ import {
 } from '@/components/PublicLaunchPages'
 
 const doctorFeatures = [
-  { icon: icons.Globe2, title: 'Página profissional pronta', text: 'Divulgue especialidade, serviços, agenda, WhatsApp, bio links e pacotes em uma página clara.' },
-  { icon: icons.CalendarDays, title: 'Agenda e recebimento', text: 'Crie consultas, retornos, valores, contas a receber e recibos sem depender de planilhas.' },
-  { icon: icons.MonitorSmartphone, title: 'Recepção digital', text: 'Paciente faz check-in por QR Code e a entrada chega organizada para conferência.' },
-  { icon: icons.Stethoscope, title: 'Consulta assistida', text: 'Use IA assistiva para organizar transcrição, resumo, SOAP e pontos de atenção supervisionados.' },
-  { icon: icons.FileText, title: 'Prontuário eletrônico', text: 'Registre, revise, imprima e acompanhe atendimentos com status e histórico do paciente.' },
-  { icon: icons.Sparkles, title: 'MODO para crescer', text: 'Crie mensagens, orientações, posts, conteúdos educativos e materiais operacionais com créditos do plano.' },
+  { icon: icons.Bot, title: 'Voz que vira dado', text: 'Fale naturalmente e transforme a consulta em resumo, evolução e informação estruturada para revisão.' },
+  { icon: icons.Stethoscope, title: 'Prontuário inteligente', text: 'Registre, revise e acompanhe a evolução sem entregar a decisão clínica para a IA.' },
+  { icon: icons.FileText, title: 'Receitas e documentos', text: 'Gere, revise, assine no fluxo habilitado e envie documentos ao paciente digitalmente.' },
+  { icon: icons.MonitorSmartphone, title: 'Teleconsulta integrada', text: 'Atenda remotamente com agenda, histórico e documentação conectados.' },
+  { icon: icons.CalendarDays, title: 'Agenda e retornos', text: 'Organize consultas, retornos e pré-atendimento para reduzir trabalho administrativo.' },
+  { icon: icons.Banknote, title: 'Financeiro simples', text: 'Cobranças, recibos e controle essencial sem depender de planilhas soltas.' },
 ]
 
 export default function ParaMedicosPage() {
@@ -24,8 +24,8 @@ export default function ParaMedicosPage() {
       <PublicHeader />
       <Hero
         eyebrow="Para médicos"
-        title="Seu consultório digital pronto para atender, cobrar e documentar."
-        subtitle="O MyDataMed ajuda médicos em início de carreira, consultórios autônomos e profissionais em migração digital a operarem com página, agenda, pré-atendimento, prontuário, IA assistiva, cobranças, recibos e backoffice."
+        title="Atenda. Fale. Revise. Assine. Envie."
+        subtitle="O MyDataMed reduz digitação e troca de ferramentas com voz → dados, prontuário inteligente, receitas e documentos, assinatura, envio ao paciente, teleconsulta, agenda e backoffice."
         primaryHref="/register"
         primaryLabel="Criar meu consultório"
         secondaryHref="/planos"
@@ -42,9 +42,9 @@ export default function ParaMedicosPage() {
       <section className="bg-slate-950 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-3 gap-4">
           {[
-            { title: 'Start', price: 'R$ 129/mês', text: '100 atendimentos assistidos para começar com consultório digital, agenda, página, IA e backoffice.' },
-            { title: 'Pro', price: 'R$ 199/mês', text: '200 atendimentos assistidos, MODO, CRM mais completo, automações e apoio para crescer.' },
-            { title: 'Clinic', price: 'R$ 399/mês', text: '400 atendimentos assistidos, equipe, recepção digital e operação para clínica ou grupo.' },
+            { title: 'Solo', price: 'R$ 99/mês', text: '1 profissional com IA, voz, prontuário, documentos, teleconsulta, agenda e financeiro essencial.' },
+            { title: 'Clínica', price: 'R$ 229/mês', text: 'Até 5 profissionais com recepção, equipe, permissões, CRM e visão operacional.' },
+            { title: 'Clínica Pro', price: 'R$ 449/mês', text: 'Até 10 profissionais, maior franquia de IA, automações e relatórios gerenciais.' },
           ].map((plan) => (
             <div key={plan.title} className="rounded-3xl bg-white/10 border border-white/10 p-6">
               <p className="text-emerald-300 font-bold text-xl">{plan.title}</p>

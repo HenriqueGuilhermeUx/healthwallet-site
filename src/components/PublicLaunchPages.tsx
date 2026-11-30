@@ -26,12 +26,12 @@ import {
 } from 'lucide-react'
 
 export const mdFeatures = [
-  { icon: Globe2, title: 'Página profissional e bio link', text: 'Crie uma presença digital clara para divulgar serviços, agenda, WhatsApp, links e pacotes.' },
-  { icon: CalendarDays, title: 'Agenda e pré-atendimento', text: 'Organize horários, colete dados antes da consulta e reduza improviso operacional.' },
-  { icon: QrCode, title: 'Recepção digital', text: 'Paciente faz check-in por QR Code; a equipe confere pendências e acompanha a fila.' },
-  { icon: Stethoscope, title: 'Atendimento e prontuário', text: 'Registre consulta, histórico, evolução, SOAP, documentos e notas revisadas pelo profissional.' },
-  { icon: Bot, title: 'IA assistiva supervisionada', text: 'Apoio para resumo, organização, mensagens e documentos. O profissional revisa, valida e decide.' },
-  { icon: Banknote, title: 'Backoffice financeiro', text: 'Contas a pagar/receber, pacotes, recibos e cobrança pela plataforma ou recebimento externo.' },
+  { icon: Bot, title: 'Voz que vira dado clínico', text: 'Fale durante ou depois do atendimento e transforme a conversa em resumo, evolução e dados estruturados para revisão profissional.' },
+  { icon: Stethoscope, title: 'Prontuário inteligente e revisável', text: 'Histórico, evolução, SOAP, documentos e contexto clínico organizados. O profissional revisa, valida e decide.' },
+  { icon: FileText, title: 'Receitas e documentos digitais', text: 'Gere receitas e documentos, revise, assine no fluxo habilitado e envie ao paciente sem depender de papel.' },
+  { icon: MonitorSmartphone, title: 'Teleconsulta integrada', text: 'Atendimento remoto conectado à agenda, ao prontuário e ao histórico do paciente em uma jornada única.' },
+  { icon: CalendarDays, title: 'Agenda e pré-atendimento', text: 'Organize horários, retornos e dados antes da consulta para reduzir tempo gasto com tarefas administrativas.' },
+  { icon: Banknote, title: 'Backoffice simples', text: 'Cobranças, recibos, contas a pagar/receber e visão operacional sem transformar o consultório em um ERP complicado.' },
 ]
 
 export const hwFeatures = [
@@ -54,7 +54,6 @@ export function PublicHeader() {
         <nav className="hidden lg:flex items-center gap-1 text-sm text-gray-700">
           <Link href="/mydatamed" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">MyDataMed</Link>
           <Link href="/healthwallet" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">HealthWallet</Link>
-          <Link href="/concierge" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">Concierge</Link>
           <Link href="/para-medicos" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">Médicos</Link>
           <Link href="/para-clinicas" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">Clínicas</Link>
           <Link href="/para-pacientes" className="px-3 py-2 rounded-xl hover:bg-emerald-50 hover:text-emerald-700">Pacientes</Link>
@@ -86,7 +85,6 @@ export function PublicFooter() {
           <div className="space-y-2 text-white/65 text-sm">
             <Link href="/mydatamed" className="block hover:text-white">MyDataMed</Link>
             <Link href="/healthwallet" className="block hover:text-white">HealthWallet</Link>
-            <Link href="/concierge" className="block hover:text-white">Concierge</Link>
             <Link href="/recepcao-digital" className="block hover:text-white">Recepção digital</Link>
             <Link href="/planos" className="block hover:text-white">Planos</Link>
           </div>
@@ -143,9 +141,9 @@ export function ProductCard() {
       </div>
       <div className="space-y-3">
         {[
-          ['Paciente fez check-in por QR Code', 'Recepção conferiu pendências'],
-          ['Consulta assistida criada', 'Prontuário em revisão'],
-          ['Cobrança registrada', 'Recibo disponível'],
+          ['Consulta captada por voz', 'IA organizou os dados para revisão'],
+          ['Prontuário revisado', 'Evolução pronta para assinatura'],
+          ['Receita gerada', 'Documento pronto para assinar e enviar'],
         ].map(([title, text]) => <div key={title} className="flex items-start gap-3 rounded-2xl border p-3"><CheckCircle className="w-5 h-5 text-emerald-600 mt-0.5" /><div><p className="font-semibold">{title}</p><p className="text-sm text-gray-500">{text}</p></div></div>)}
       </div>
     </div>

@@ -33,7 +33,7 @@ export default function Home() {
       <Hero
         eyebrow="MyDataMed + HealthWallet"
         title="Consultório digital para profissionais. Carteira de saúde para pacientes."
-        subtitle="Um ecossistema brasileiro para organizar atendimento, dados autorizados, agenda, recepção por QR Code, prontuário eletrônico, IA assistiva, cobranças, recibos, backoffice e continuidade do cuidado."
+        subtitle="Com o MyDataMed, faça teleconsultas, assine documentos com verificação e envie receitas digitais. Com o HealthWallet, pacientes organizam seus dados e compartilham informações com consentimento."
         primaryHref="/mydatamed"
         primaryLabel="Conhecer MyDataMed"
         secondaryHref="/healthwallet"
@@ -54,7 +54,7 @@ export default function Home() {
           <h2 className="text-3xl font-bold">MyDataMed</h2>
           <p className="text-white/70 mt-4 text-lg">Consultório digital e backoffice para médicos, profissionais de saúde e clínicas atenderem, documentarem, cobrarem e acompanharem pacientes.</p>
           <div className="grid sm:grid-cols-2 gap-3 mt-6">
-            {['Agenda', 'Recepção por QR Code', 'Prontuário eletrônico', 'Cobranças e recibos'].map((item) => <div key={item} className="rounded-2xl bg-white/10 border border-white/10 p-3 text-sm">{item}</div>)}
+            {['Teleconsultas por vídeo', 'Assinatura com verificação', 'Envio de receitas digitais', 'Prontuário eletrônico'].map((item) => <div key={item} className="rounded-2xl bg-white/10 border border-white/10 p-3 text-sm">{item}</div>)}
           </div>
           <Link href="/mydatamed" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-bold text-white hover:bg-emerald-600">Ver MyDataMed <icons.ArrowRight className="w-4 h-4" /></Link>
         </div>

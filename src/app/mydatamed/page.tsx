@@ -1,5 +1,6 @@
 import {
   CTA,
+  ClinicalFeatures,
   FeatureGrid,
   Hero,
   ProductCard,
@@ -17,8 +18,8 @@ export default function MyDataMedPage() {
       <PublicHeader />
       <Hero
         eyebrow="MyDataMed"
-        title="O consultório digital completo para profissionais de saúde."
-        subtitle="Agenda, página profissional, recepção por QR Code, pré-atendimento, prontuário eletrônico, IA assistiva, cobranças, recibos, CRM e backoffice em um só lugar."
+        title="Atenda, assine e envie receitas no seu consultório digital."
+        subtitle="Faça teleconsultas por vídeo, assine documentos com verificação e envie receitas digitais aos pacientes. Agenda, prontuário e gestão também ficam no MyDataMed."
         primaryHref="/register"
         primaryLabel="Criar consultório digital"
         secondaryHref="/para-medicos"
@@ -26,6 +27,8 @@ export default function MyDataMedPage() {
       >
         <ProductCard />
       </Hero>
+
+      <ClinicalFeatures />
 
       <SectionIntro
         eyebrow="Produto"
@@ -66,8 +69,8 @@ export default function MyDataMedPage() {
       />
       <Steps items={[
         { title: 'Monte sua presença', text: 'Crie sua página profissional, biolink, serviços, pacotes, WhatsApp, agenda e dados comerciais.' },
-        { title: 'Receba e atenda', text: 'Use agenda, pré-atendimento, recepção digital, entrada do paciente e consulta assistida.' },
-        { title: 'Documente e acompanhe', text: 'Finalize prontuário, emita recibo, controle cobranças e acompanhe retornos com CRM.' },
+        { title: 'Receba e atenda', text: 'Use agenda, pré-atendimento e recepção digital. Atenda presencialmente ou por teleconsulta.' },
+        { title: 'Documente e acompanhe', text: 'Finalize o prontuário, assine documentos e envie receitas. Emita recibos e acompanhe retornos no CRM.' },
       ]} />
 
       <CTA

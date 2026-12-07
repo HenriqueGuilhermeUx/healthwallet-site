@@ -1,5 +1,6 @@
 import {
   CTA,
+  ClinicalFeatures,
   FeatureGrid,
   Hero,
   PublicFooter,
@@ -25,12 +26,14 @@ export default function ParaMedicosPage() {
       <Hero
         eyebrow="Para médicos"
         title="Seu consultório digital pronto para atender, cobrar e documentar."
-        subtitle="O MyDataMed ajuda médicos em início de carreira, consultórios autônomos e profissionais em migração digital a operarem com página, agenda, pré-atendimento, prontuário, IA assistiva, cobranças, recibos e backoffice."
+        subtitle="Atenda por vídeo, assine documentos com verificação e envie receitas digitais. Organize agenda, prontuário e cobranças em um só lugar."
         primaryHref="/register"
         primaryLabel="Criar meu consultório"
         secondaryHref="/planos"
         secondaryLabel="Ver planos"
       />
+
+      <ClinicalFeatures />
 
       <SectionIntro
         eyebrow="Dor real"

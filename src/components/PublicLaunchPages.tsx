@@ -25,6 +25,24 @@ import {
   WalletCards,
 } from 'lucide-react'
 
+export const mdClinicalFeatures = [
+  { icon: MonitorSmartphone, title: 'Teleconsultas por vídeo', text: 'Agende o atendimento no MyDataMed Pro e compartilhe o link da sala com o paciente.' },
+  { icon: BadgeCheck, title: 'Assinatura eletrônica com verificação', text: 'Assine documentos profissionais e compartilhe um link ou QR Code para conferência.' },
+  { icon: FileText, title: 'Envio de receitas digitais', text: 'Envie a receita em PDF por e-mail ao paciente, direto do fluxo do consultório.' },
+]
+
+export function ClinicalFeatures() {
+  return (
+    <section aria-labelledby="clinical-features" className="mx-auto max-w-7xl px-4 py-12 md:py-16">
+      <h2 id="clinical-features" className="text-2xl font-bold tracking-tight text-slate-950 md:text-4xl">Da teleconsulta à receita, no mesmo consultório.</h2>
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {mdClinicalFeatures.map((item) => <FeatureCard key={item.title} {...item} />)}
+      </div>
+      <p className="mt-4 text-sm text-slate-600">Receitas e outros documentos regulados podem exigir assinatura qualificada, conforme o tipo de documento.</p>
+    </section>
+  )
+}
+
 export const mdFeatures = [
   { icon: Globe2, title: 'Página profissional e bio link', text: 'Crie uma presença digital clara para divulgar serviços, agenda, WhatsApp, links e pacotes.' },
   { icon: CalendarDays, title: 'Agenda e pré-atendimento', text: 'Organize horários, colete dados antes da consulta e reduza improviso operacional.' },

@@ -1,6 +1,6 @@
 # Assinatura via DocWallet — MyDataMed
 
-> Status: implementação pronta em branch, sem merge. Última revisão: 08/12/2026.
+> Status: implementação pronta em branch, sem merge. Última revisão: 08/12/2026 (correção do status do ICP — ver item 2, "Por que o ClickSign continua").
 > Repos: `healthwallet-site` (este) + `docwallet` (frontend) + `docwallet-backend` (API Flask).
 
 ## O que é
@@ -23,20 +23,33 @@ provedor ao enviar a receita:
    evidências digitais DocWallet. Não é assinatura qualificada ICP-Brasil,
    salvo quando assinada por provider ICP-Brasil habilitado."*
    (`dw_sign.py`, `build_evidence`, `legal_note`).
-2. No backend DocWallet, o ICP está desligado: `.env.example` traz
-   `ICP_SIGNATURE_ENABLED=false`, `ICP_SIGNATURE_PROVIDER=pending_provider`
-   (o provider Lacuna Rest PKI Core existe em código — `dw_icp_signature.py` —
-   mas não está contratado/configurado).
+2. O ICP-Brasil do DocWallet **está habilitado em produção** — verificado
+   ao vivo em 08/12/2026: `GET /api/icp-signature/config` retorna
+   `{"enabled":true,"configured":true,"provider":"lacuna","mode":"external_provider"}`.
+   O default do repo é desligado (`.env.example` traz
+   `ICP_SIGNATURE_ENABLED=false`, `ICP_SIGNATURE_PROVIDER=pending_provider`),
+   mas a produção liga via env vars do painel do Render (`sync:false` em
+   `render.yaml`). Correção de 08/12/2026: a versão anterior deste doc dizia
+   que o ICP estava desligado — estava errada.
+   Mesmo com o ICP ligado, o bloqueio de controlados **continua**: (a) o
+   adaptador ICP (`dw_icp_signature.py`, `build_text_pdf`) regenera um PDF
+   de texto puro a partir de `title + contract_content` — não assina o PDF
+   enviado da receita; (b) não há integração SNCR em nenhum repo. Ou seja:
+   ICP habilitado resolve a qualificação, mas não resolve o artefato
+   assinado nem o controlado.
 3. Receita de controlado (Portaria 344/98) exige assinatura qualificada
    ICP-Brasil e, pela RDC 1.000/2025, integração ao SNCR. Antimicrobiano
    e receita comum aceitam assinatura eletrônica avançada (Lei 14.063/2020).
 4. A rota `send-docwallet` bloqueia tarja preta / tipo_receita de controle
    com 409 e orienta o uso do ClickSign. A UI sempre mostra os dois botões.
 
-**Quando reavaliar:** se o provider ICP do DocWallet for contratado e
-`GET /api/icp-signature/config` passar a responder `enabled=true` e
-`configured=true`, o bloqueio pode ser revisto — e o fluxo ICP do
-DocWallet (`POST /api/signatures/:id/icp/prepare`) pode ser plugado.
+**Quando reavaliar:** o ICP já está ligado (ver item 2 acima) — isso, por
+si só, não basta. O bloqueio só pode ser revisto quando (a) o adaptador
+ICP passar a aceitar e assinar o PDF enviado da receita (hoje ele
+regenera um PDF de texto puro) e (b) houver integração SNCR (RDC
+1.000/2025). Cumpridos (a) e (b), o fluxo ICP do DocWallet
+(`POST /api/signatures/:id/icp/prepare`) pode ser plugado e o bloqueio
+reavaliado.
 
 ## Arquitetura
 

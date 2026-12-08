@@ -51,6 +51,11 @@ export type Receita = {
   status: string;
   clicksign_document_key: string | null;
   clicksign_sign_url: string | null;
+  signature_provider: string | null;
+  docwallet_request_id: string | null;
+  docwallet_sign_url: string | null;
+  docwallet_content_hash: string | null;
+  docwallet_final_hash: string | null;
   pdf_assinado_url: string | null;
   pdf_final_path: string | null;
   assinado_em: string | null;
@@ -127,6 +132,16 @@ export const api = {
     signerKey: string;
   }> =>
     http(`/api/prescriptions/${id}/send`, { method: 'POST' }),
+  sendPrescriptionDocwallet: (id: number): Promise<{
+    ok: boolean; status: string; provider: string; signUrl: string;
+    requestId: string; partyCode: string;
+  }> =>
+    http(`/api/prescriptions/${id}/send-docwallet`, { method: 'POST' }),
+  syncPrescriptionDocwallet: (id: number): Promise<{
+    ok: boolean; status: string; provider: string;
+    docwalletStatus?: string; signedAt?: string | null;
+  }> =>
+    http(`/api/prescriptions/${id}/docwallet-status`, { method: 'POST' }),
   validateCrm: (): Promise<{
     ok: boolean;
     active?: boolean;

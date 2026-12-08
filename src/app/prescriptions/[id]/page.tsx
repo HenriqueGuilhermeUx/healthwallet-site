@@ -26,6 +26,7 @@ export default function PrescriptionDetailPage() {
   const [receita, setReceita] = useState<Receita | null>(null)
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  const [sendingDocwallet, setSendingDocwallet] = useState(false)
   const [polling, setPolling] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -61,6 +62,10 @@ export default function PrescriptionDetailPage() {
     if (!receita || receita.status !== 'aguardando_assinatura' || !polling) return
     const t = setInterval(async () => {
       try {
+        // DocWallet: sincroniza o status no servidor (finaliza quando completed)
+        if (receita.signature_provider === 'docwallet') {
+          try { await api.syncPrescriptionDocwallet(id) } catch { /* keep polling */ }
+        }
         const data = (await api.getPrescription(id)) as Receita
         if (data.status === 'assinada' || data.status === 'cancelada' || data.status === 'expirada') {
           setReceita(data)
@@ -70,7 +75,7 @@ export default function PrescriptionDetailPage() {
       } catch { /* keep polling */ }
     }, 5000)
     return () => clearInterval(t)
-  }, [receita?.status, polling, id])
+  }, [receita?.status, receita?.signature_provider, polling, id])
 
   async function handleSend() {
     if (!receita) return
@@ -89,6 +94,26 @@ export default function PrescriptionDetailPage() {
       }
     } finally {
       setSending(false)
+    }
+  }
+
+  async function handleSendDocwallet() {
+    if (!receita) return
+    setSendingDocwallet(true)
+    try {
+      const res = await api.sendPrescriptionDocwallet(receita.id)
+      setReceita({ ...receita, status: res.status, signature_provider: 'docwallet', docwallet_sign_url: res.signUrl })
+      setPolling(true)
+      toast.success('Solicitação criada no DocWallet! Abra o link abaixo para assinar.')
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Erro'
+      if (msg.includes('controlado') || msg.includes('ICP-Brasil')) {
+        toast.error('Receita controlada: use o botão ClickSign (ICP-Brasil).', { duration: 6000 })
+      } else {
+        toast.error(msg)
+      }
+    } finally {
+      setSendingDocwallet(false)
     }
   }
 
@@ -204,6 +229,14 @@ export default function PrescriptionDetailPage() {
               {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               Enviar p/ assinatura (Clicksign)
             </button>
+            <button
+              onClick={handleSendDocwallet}
+              disabled={sendingDocwallet || sending}
+              className="flex items-center gap-2 px-4 py-2.5 bg-white text-emerald-700 border border-emerald-600 rounded-xl font-semibold hover:bg-emerald-50 disabled:opacity-50"
+            >
+              {sendingDocwallet ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {sendingDocwallet ? 'Criando no DocWallet…' : 'Assinar com DocWallet'}
+            </button>
           </div>
         </div>
       )}
@@ -226,6 +259,29 @@ export default function PrescriptionDetailPage() {
             }}
             height={680}
           />
+        </div>
+      )}
+
+      {receita.status === 'aguardando_assinatura' && receita.signature_provider === 'docwallet' && receita.docwallet_sign_url && (
+        <div className="bg-white border border-emerald-200 rounded-2xl p-4 mb-6">
+          <div className="flex items-center gap-2 mb-3">
+            <AlertCircle className="w-5 h-5 text-emerald-600" />
+            <h2 className="font-semibold text-gray-900">Assinatura eletrônica DocWallet pendente</h2>
+            {polling && <span className="text-xs text-gray-500 ml-2">• verificando automaticamente…</span>}
+          </div>
+          <p className="text-sm text-gray-600 mb-4">
+            Assinatura eletrônica DocWallet — não vale para controlados (use ClickSign).
+            Abra o link abaixo e assine com CPF, verificação por e-mail e assinatura desenhada.
+          </p>
+          <a
+            href={receita.docwallet_sign_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700"
+          >
+            <ExternalLink className="w-4 h-4" />
+            Abrir link de assinatura DocWallet
+          </a>
         </div>
       )}
 

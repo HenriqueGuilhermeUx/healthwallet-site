@@ -42,6 +42,19 @@ provedor ao enviar a receita:
    e receita comum aceitam assinatura eletrônica avançada (Lei 14.063/2020).
 4. A rota `send-docwallet` bloqueia tarja preta / tipo_receita de controle
    com 409 e orienta o uso do ClickSign. A UI sempre mostra os dois botões.
+   Bloqueio fail-safe (`requiresQualifiedSignature`, 08/12/2026): não
+   depende só de "preta"/"control" — o catálogo não tem lista canônica.
+   Bloqueia quando: `regime_controlado = true`; tarja/tipo com marcador
+   de controle (preta, control*, psicotro*, entorpec*, anabol*, 344,
+   especial, listas A1–C5 da Portaria 344); tarja/tipo com valor
+   desconhecido (fora da lista segura); tarja e tipo ausentes sem outro
+   sinal (`regime_controlado` nulo); ou medicamento sem cadastro. Libera:
+   tarja sem_tarja/vermelha/amarela e tipo comum/simples/branca/
+   antimicrobiano/antibiotico; `regime_controlado = false` explícito
+   classifica como não controlado mesmo sem tarja/tipo. Todo bloqueio é
+   registrado em `docwallet_signature_events` (`blocked_controlled`, com
+   tarja/tipo/regime) e no log do servidor, e nunca é beco sem saída —
+   o médico assina a mesma receita via ClickSign.
 
 **Quando reavaliar:** o ICP já está ligado (ver item 2 acima) — isso, por
 si só, não basta. O bloqueio só pode ser revisto quando (a) o adaptador
@@ -117,6 +130,24 @@ DOCWALLET_SERVICE_PASSWORD=         # idem — só no Render, nunca no repo
 # DOCWALLET_BRIDGE_SECRET=         # só quando o bridge existir (ver §5)
 # DOCWALLET_TIMEOUT_MS=15000
 ```
+
+## Caminho fácil — staging com a conta que o Henrique já tem (menor trabalho)
+
+Decisão de 08/12/2026: para o Henrique ter o menor trabalho possível,
+não se cria conta nova nem se mexe no backend DocWallet agora.
+
+| Fase | Conta DocWallet | O que muda |
+|---|---|---|
+| **Staging / teste** | A conta DocWallet que ele **já tem** (e-mail/senha dele, só no Netlify de staging) | Nada a criar. Serve para validar o fluxo de ponta a ponta. Não usar em produção: mistura os documentos dele com os do MyDataMed, consome a franquia do plano dele e quebra se ele trocar a senha. |
+| **Produção (depois)** | Conta de serviço **dedicada** (usuário exclusivo MyDataMed) | Criar 1 usuário novo, confirmar plano/franquia, trocar só `DOCWALLET_SERVICE_EMAIL/PASSWORD` no Netlify de produção. Nenhuma mudança de código. |
+
+As envs são as mesmas nas duas fases; só o e-mail/senha mudam. O
+plano/franquia só vira problema em volume: Pro 10/mês e Equipe 40/mês
+não cobrem um piloto de ~450 docs/mês — confirmar Business/parceiro ou
+pacotes (+10 por R$ 9,90) antes de testar em volume, nunca no meio do
+piloto. A conta dedicada de produção é item da lista mínima do Henrique
+(ver `mydatamed-docwallet-lista-henrique.md`); nada disso bloqueia o
+teste em staging.
 
 ## 5. Próximo passo recomendado: bridge MyDataMed no docwallet-backend
 

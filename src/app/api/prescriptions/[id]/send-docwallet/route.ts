@@ -17,10 +17,12 @@
  *      docwallet_signature_events e resumido em received_documents.
  *   3) CONTROLADOS NÃO PASSAM POR AQUI: receita com tarja preta ou
  *      tipo_receita de controle especial exige assinatura QUALIFICADA
- *      ICP-Brasil (Portaria 344/98 + RDC 1.000/2025 / SNCR), e o provider
- *      ICP do DocWallet está DESABILITADO (ICP_SIGNATURE_ENABLED=false,
- *      provider pending — ver docs/DOCWALLET_ASSINATURA.md). Nesses casos
- *      a rota responde 409 e o médico usa o fluxo ClickSign existente.
+ *      ICP-Brasil (Portaria 344/98 + RDC 1.000/2025 / SNCR). O ICP do
+ *      DocWallet ESTÁ habilitado em produção via Lacuna (verificado ao
+ *      vivo em 08/12/2026), mas o adaptador ICP regenera um PDF de texto
+ *      puro — não assina o PDF enviado da receita — e não há integração
+ *      SNCR (ver docs/DOCWALLET_ASSINATURA.md). Nesses casos a rota
+ *      responde 409 e o médico usa o fluxo ClickSign existente.
  *
  * Pré-condição: igual à rota ClickSign — receita do médico logado,
  * status = 'rascunho', CRM verificado, ao menos 1 item.
@@ -52,7 +54,7 @@ const RECEITA_SELECT = `
   receita_itens (
     id, posologia, quantidade, duracao_dias, via_administracao, observacoes, ordem, medicamento_id,
     medicamento:medicamentos (
-      registro_ms, nome_comercial, concentracao, tarja, tipo_receita,
+      registro_ms, nome_comercial, concentracao, tarja, tipo_receita, regime_controlado,
       principio_ativo:principios_ativos ( nome ),
       laboratorio:laboratorios ( nome ),
       forma_farmaceutica:formas_farmaceuticas ( descricao )
@@ -77,30 +79,113 @@ type ReceitaItemRow = {
     tarja?: string | null;
     registro_ms?: string | null;
     tipo_receita?: string | null;
+    regime_controlado?: boolean | null;
   } | null;
 };
 
 /**
- * Controlado (Portaria 344/98) exige assinatura qualificada ICP-Brasil.
- * O DocWallet hoje NÃO tem provider ICP habilitado, então bloqueamos aqui
- * e o médico usa o fluxo ClickSign.
+ * Controlado (Portaria 344/98) exige assinatura qualificada ICP-Brasil +
+ * SNCR. O ICP do DocWallet está habilitado em produção, mas o adaptador
+ * regenera um PDF de texto (não assina o PDF enviado) e não há SNCR —
+ * por isso bloqueamos aqui e o médico usa o fluxo ClickSign.
  *
- * TODO — confirmar os valores exatos do catálogo de medicamentos
- * (tabela `medicamentos`: colunas `tarja` e `tipo_receita`) antes de
- * considerar esta checagem definitiva. Hoje tratamos como controlado:
- * tarja "preta" e tipo_receita contendo "control". Antimicrobiano NÃO é
- * bloqueado: Lei 14.063/2020 aceita assinatura eletrônica avançada.
+ * DECISÃO DE SEGURANÇA (fail-safe, 08/12/2026): a checagem NÃO depende
+ * só de "preta"/"control", porque o catálogo não tem lista canônica de
+ * valores (só `sem_tarja` é confirmado em MedicationAutocomplete.tsx).
+ * Regras, nesta ordem, por item:
+ *   1) `regime_controlado = true` (coluna BOOLEAN de `medicamentos`) →
+ *      bloqueia. É o sinal mais confiável do catálogo.
+ *   2) tarja/tipo com marcador de controle → bloqueia: preta/preto,
+ *      control*, psicotro*, entorpec*, anabol*, 344, especial,
+ *      tarja_preta, controle_especial, e listas da Portaria 344
+ *      (A1/A2/A3/B1/B2/C1–C5) como tipo_receita exato.
+ *   3) tarja/tipo com valor DESCONHECIDO (fora da lista segura abaixo)
+ *      → bloqueia. Um valor novo no catálogo não pode escorregar para
+ *      o DocWallet por acidente; o médico ainda assina via ClickSign.
+ *   4) tarja E tipo ausentes (nulos/vazios) sem nenhum outro sinal
+ *      (`regime_controlado` nulo) → bloqueia como não classificável.
+ *      Exceção: `regime_controlado = false` explícito classifica o item
+ *      como não controlado mesmo sem tarja/tipo preenchidos.
+ * Lista segura (libera): tarja sem_tarja / vermelha / amarela (com ou
+ * sem o prefixo "tarja_"); tipo comum / simples / branca /
+ * antimicrobiano / antibiotico (com retenção, sem bloqueio — a Lei
+ * 14.063/2020 aceita assinatura eletrônica avançada para antimicrobiano).
+ * Receita comum sem tarja (`sem_tarja`) NÃO é bloqueada. O bloqueio
+ * nunca é beco sem saída: a resposta é 409 orientando o ClickSign.
+ * TODO do Henrique (2 min, antes do merge): rodar
+ * `select distinct tarja, tipo_receita, regime_controlado from
+ * medicamentos` e conferir se algum valor legítimo cai no bloqueio
+ * indevido — se cair, basta acrescentá-lo à lista segura abaixo.
  */
-function requiresQualifiedSignature(itens: ReceitaItemRow[]): { required: boolean; reason: string | null } {
+function normalize(value: string | null | undefined): string {
+  return (value ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+const TARJA_SEGURA = new Set(['sem tarja', 'tarja vermelha', 'vermelha', 'tarja amarela', 'amarela']);
+const TIPO_SEGURO = new Set([
+  'comum',
+  'receita comum',
+  'simples',
+  'branca',
+  'receita branca',
+  'antimicrobiano',
+  'antimicrobianos',
+  'antibiotico',
+  'antibioticos',
+  'com retencao',
+  'retencao',
+]);
+const MARCADORES_CONTROLE = [
+  'preta',
+  'preto',
+  'control',
+  'psicotro',
+  'entorpec',
+  'anabol',
+  '344',
+  'especial',
+  'restrit',
+  'tarja preta',
+];
+const TIPOS_PORTARIA_344 = new Set(['a1', 'a2', 'a3', 'b1', 'b2', 'c1', 'c2', 'c3', 'c4', 'c5']);
+
+function requiresQualifiedSignature(
+  itens: ReceitaItemRow[],
+): { required: boolean; reason: string | null; detail?: Record<string, unknown> } {
   for (const it of itens) {
-    const tarja = String(it.medicamento?.tarja ?? '').trim().toLowerCase();
-    const tipo = String(it.medicamento?.tipo_receita ?? '').trim().toLowerCase();
-    const nome = it.medicamento?.nome_comercial || 'medicamento';
-    if (tarja.includes('preta')) {
-      return { required: true, reason: `${nome}: tarja preta` };
+    const med = it.medicamento;
+    const nome = med?.nome_comercial || 'medicamento';
+    const tarjaRaw = med?.tarja ?? null;
+    const tipoRaw = med?.tipo_receita ?? null;
+    const tarja = normalize(tarjaRaw);
+    const tipo = normalize(tipoRaw);
+    const regime = med?.regime_controlado ?? null;
+    const detail = { medicamento: nome, tarja: tarjaRaw, tipo_receita: tipoRaw, regime_controlado: regime };
+
+    if (!med) {
+      return { required: true, reason: `${nome}: medicamento sem cadastro no catálogo (não classificável)`, detail };
     }
-    if (tipo.includes('control')) {
-      return { required: true, reason: `${nome}: tipo_receita "${it.medicamento?.tipo_receita}"` };
+    if (regime === true) {
+      return { required: true, reason: `${nome}: regime_controlado`, detail };
+    }
+    const texto = `${tarja} ${tipo}`;
+    if (MARCADORES_CONTROLE.some((m) => texto.includes(m)) || TIPOS_PORTARIA_344.has(tipo)) {
+      return { required: true, reason: `${nome}: tarja "${tarjaRaw}" / tipo_receita "${tipoRaw}"`, detail };
+    }
+    const tarjaSegura = tarja === '' || TARJA_SEGURA.has(tarja);
+    const tipoSeguro = tipo === '' || TIPO_SEGURO.has(tipo);
+    if (!tarjaSegura || !tipoSeguro) {
+      const qual = !tarjaSegura ? `tarja "${tarjaRaw}"` : `tipo_receita "${tipoRaw}"`;
+      return { required: true, reason: `${nome}: valor desconhecido ${qual} (não está na lista segura)`, detail };
+    }
+    if (tarja === '' && tipo === '' && regime !== false) {
+      return { required: true, reason: `${nome}: tarja e tipo_receita ausentes e regime_controlado não informado (não classificável)`, detail };
     }
   }
   return { required: false, reason: null };
@@ -221,15 +306,24 @@ export async function POST(
       );
     }
 
-    // 2) Bloqueio de controlado: exige ICP-Brasil qualificada (ClickSign)
+    // 2) Bloqueio de controlado: exige ICP-Brasil qualificada + SNCR (ClickSign)
     const controlled = requiresQualifiedSignature(itens);
     if (controlled.required) {
+      // Registra o bloqueio para auditoria (não derruba o fluxo se a
+      // tabela ainda não existir — logEvent só faz console.error).
+      await logEvent(admin, {
+        receita_id: receita.id,
+        request_id: null,
+        event_type: 'blocked_controlled',
+        payload: { provider: 'docwallet', reason: controlled.reason, ...(controlled.detail ?? {}), medico_id: professional.id },
+      });
+      console.warn('[send-docwallet] bloqueio de controlado', controlled.reason, controlled.detail);
       return NextResponse.json(
         {
           error:
             `Receita com medicamento controlado (${controlled.reason}) exige assinatura qualificada ` +
-            'ICP-Brasil (Portaria 344/98). O DocWallet ainda não tem provider ICP habilitado — ' +
-            'use o fluxo ClickSign para esta receita.',
+            'ICP-Brasil (Portaria 344/98 + SNCR). O ICP do DocWallet está habilitado, mas o adaptador ' +
+            'regenera um PDF de texto e não há integração SNCR — use o fluxo ClickSign para esta receita.',
           code: 'requires_qualified_signature',
           useClicksign: true,
         },

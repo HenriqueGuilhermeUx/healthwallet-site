@@ -12,6 +12,7 @@ import {
   CheckCircle,
   ClipboardList,
   Loader2,
+  MessageCircle,
   ReceiptText,
   ShieldCheck,
   Sparkles,
@@ -131,6 +132,18 @@ export default function ConsultorioPage() {
         <Pillar href="/meus-pacientes" icon={Users} title="Pacientes" description="Paciente avulso ou HealthWallet, vínculos, histórico e acompanhamento." cta="Ver pacientes" />
         <Pillar href="/financeiro" icon={ReceiptText} title="Cobrança" description="Pix, teleconsulta, planos, recorrência e controle de pagamento." cta="Cobrar" />
         <Pillar href="/lgpd-consultorio" icon={ShieldCheck} title="LGPD" description="Consentimentos, auditoria, dados sensíveis e checklist do consultório." cta="Organizar LGPD" />
+      </section>
+
+      <section className="rounded-3xl bg-gradient-to-br from-emerald-900 via-slate-950 to-violet-950 text-white p-6 md:p-8 shadow-xl flex flex-col md:flex-row md:items-center gap-6">
+        <div className="flex-1">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold mb-3"><MessageCircle className="w-4 h-4" /> Atendimento por WhatsApp</div>
+          <h2 className="text-2xl md:text-3xl font-bold">O bot atende no WhatsApp. Você continua no comando.</h2>
+          <p className="text-white/75 mt-2">Agenda, confirma, remarca e responde dúvidas simples — dia e noite. Quando o paciente pede uma pessoa, passa para a recepção. Ele nunca diagnostica nem receita.</p>
+        </div>
+        <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+          <Link href="/whatsapp" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-slate-950 px-5 py-3 font-semibold hover:bg-emerald-50">Ativar WhatsApp <ArrowRight className="w-4 h-4" /></Link>
+          <Link href="/modo" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3 font-semibold hover:bg-white/10">Ver marketing (Modo)</Link>
+        </div>
       </section>
 
       <section className="grid lg:grid-cols-[1fr_1fr] gap-6">

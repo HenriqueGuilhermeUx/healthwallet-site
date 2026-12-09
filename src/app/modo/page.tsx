@@ -49,7 +49,9 @@ export default function ModoPage() {
     setLoading(false)
   }
 
-  async function recordModoUse(quantity = 10, text = prompt) {
+  // 1 crédito = 1 peça (regra unificada 09/12/2026 — antes eram 8-10 créditos
+  // por solicitação, unidade incompatível com a franquia de peças do plano).
+  async function recordModoUse(quantity = 1, text = prompt) {
     if (!session?.access_token) return toast.error('Sessão inválida')
     if (!text.trim()) return toast.error('Digite ou escolha uma solicitação')
     setRecording(true)
@@ -106,7 +108,7 @@ export default function ModoPage() {
         <div className="rounded-3xl bg-white border border-gray-100 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-gray-900 flex items-center gap-2"><Wand2 className="w-5 h-5 text-violet-700" /> Solicitação rápida</h2>
           <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ex: crie uma mensagem para pacientes faltantes remarcando a consulta..." className="w-full min-h-[180px] rounded-2xl border border-gray-200 p-4 outline-none focus:ring-2 focus:ring-violet-500/20" />
-          <button onClick={() => recordModoUse(10)} disabled={recording} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 text-white px-4 py-3 font-semibold disabled:opacity-60">
+          <button onClick={() => recordModoUse(1)} disabled={recording} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 text-white px-4 py-3 font-semibold disabled:opacity-60">
             {recording ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
             Registrar uso e abrir MODO
           </button>
@@ -114,7 +116,7 @@ export default function ModoPage() {
 
         <div className="grid md:grid-cols-2 gap-4">
           {templates.map((item) => (
-            <button key={item.title} onClick={() => { setPrompt(item.prompt); recordModoUse(8, item.prompt) }} className="text-left rounded-3xl bg-white border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
+            <button key={item.title} onClick={() => { setPrompt(item.prompt); recordModoUse(1, item.prompt) }} className="text-left rounded-3xl bg-white border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow">
               <item.icon className="w-7 h-7 text-violet-700 mb-4" />
               <h3 className="font-bold text-gray-900">{item.title}</h3>
               <p className="text-sm text-gray-600 mt-2">{item.prompt}</p>

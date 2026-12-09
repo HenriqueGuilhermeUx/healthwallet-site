@@ -1,7 +1,7 @@
 -- =====================================================
 -- MYDATAMED PRO - PAGAMENTOS WOOVI / NEXTGEN V2
 -- Execute depois de SQL_MODELO_COMERCIAL_MYDATAMED_PRO_V1.sql.
--- Objetivo: permitir cobrança Pix do plano profissional Pro, confirmação por webhook
+-- Objetivo: permitir cobrança Pix do plano Profissional, confirmação por webhook
 -- e liberação de recursos comerciais.
 -- =====================================================
 
@@ -11,12 +11,12 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS professional_id UUID;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS free_patient_data_access BOOLEAN DEFAULT true;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS commercial_area_enabled BOOLEAN DEFAULT false;
-ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS trial_days INTEGER DEFAULT 15;
+ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS trial_days INTEGER DEFAULT 14;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS trial_started_at TIMESTAMPTZ;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS pro_started_at TIMESTAMPTZ;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS pro_cancelled_at TIMESTAMPTZ;
-ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS monthly_price_cents INTEGER DEFAULT 7990;
+ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS monthly_price_cents INTEGER DEFAULT 19700;
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS currency TEXT DEFAULT 'BRL';
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS billing_provider TEXT DEFAULT 'woovi';
 ALTER TABLE public.professional_subscriptions ADD COLUMN IF NOT EXISTS nextgen_customer_id TEXT;
@@ -89,9 +89,9 @@ BEGIN
   ) VALUES (
     p_professional_user_id,
     p_professional_id,
-    'MyDataMed Pro',
-    7990,
-    7990,
+    'MyDataMed Profissional',
+    19700,
+    19700,
     'monthly',
     'active',
     true,
@@ -141,5 +141,5 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Regra de produto:
 -- - Profissional cadastrado sempre pode acessar dados autorizados gratuitamente.
--- - Trial Pro: 15 dias para recursos comerciais.
--- - Pro pago por Woovi: R$ 79,90/mês, Pix confirmado por webhook, ativa 30 dias.
+-- - Trial: 14 dias para recursos comerciais.
+-- - Profissional pago por Woovi: R$ 197/mês, Pix confirmado por webhook, ativa 30 dias.

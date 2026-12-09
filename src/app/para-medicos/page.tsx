@@ -45,9 +45,9 @@ export default function ParaMedicosPage() {
       <section className="bg-slate-950 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-3 gap-4">
           {[
-            { title: 'Start', price: 'R$ 129/mês', text: '100 atendimentos assistidos para começar com consultório digital, agenda, página, IA e backoffice.' },
-            { title: 'Pro', price: 'R$ 199/mês', text: '200 atendimentos assistidos, MODO, CRM mais completo, automações e apoio para crescer.' },
-            { title: 'Clinic', price: 'R$ 399/mês', text: '400 atendimentos assistidos, equipe, recepção digital e operação para clínica ou grupo.' },
+            { title: 'Essencial', price: 'R$ 97/mês', text: '100 atendimentos assistidos para começar com consultório digital, agenda, página, IA e backoffice. SmartBots e Motor Modo como add-ons.' },
+            { title: 'Profissional', price: 'R$ 197/mês', text: '200 atendimentos assistidos, SmartBots incluído (500 respostas/mês), Motor Modo Essencial (12 peças/mês), CRM mais completo e automações.' },
+            { title: 'Clínica', price: 'R$ 397/mês', text: '400 atendimentos assistidos, SmartBots incluído (1.000 respostas/mês), Motor Modo Presença (28 peças/mês), equipe e recepção digital.' },
           ].map((plan) => (
             <div key={plan.title} className="rounded-3xl bg-white/10 border border-white/10 p-6">
               <p className="text-emerald-300 font-bold text-xl">{plan.title}</p>

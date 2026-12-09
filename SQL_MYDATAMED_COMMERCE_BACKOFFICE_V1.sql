@@ -26,6 +26,10 @@ CREATE TABLE IF NOT EXISTS public.mydatamed_plan_catalog (
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- Régua aprovada (09/12/2026 — blueprint de módulos, §6):
+-- Essencial R$ 97 / Profissional R$ 197 / Clínica R$ 397 por mês, trial 14 dias.
+-- Motor Modo: 1 crédito = 1 peça (Profissional 12, Clínica 28 peças/mês).
+-- SmartBots: incluído no Profissional (500 respostas) e na Clínica (1.000).
 INSERT INTO public.mydatamed_plan_catalog
 (code, name, price_cents, included_assisted_visits, included_modo_credits, max_professionals, max_assistants, description, features, limits, sort_order)
 VALUES
@@ -34,19 +38,19 @@ VALUES
  '["Cadastro profissional", "Acesso a dados autorizados", "Visualização de documentos compartilhados", "Perfil básico"]'::jsonb,
  '{"commercial_workspace": false}'::jsonb,
  0),
-('start', 'Start', 12900, 100, 0, 1, 0,
- 'Consultório digital essencial para começar a atender com estrutura profissional.',
- '["100 atendimentos assistidos/mês", "Landing page e bio link", "Agenda", "Pré-atendimento", "Anamnese", "IA assistiva", "Serviços e pacotes", "Cobranças diretas ou pela plataforma", "Recibos", "Contas a pagar e receber", "CRM básico"]'::jsonb,
+('start', 'Essencial', 9700, 100, 0, 1, 0,
+ 'Consultório digital essencial para começar a atender com estrutura profissional. SmartBots (R$ 99/149) e Motor Modo (R$ 97) como add-ons.',
+ '["100 atendimentos assistidos/mês", "Landing page e bio link", "Agenda", "Pré-atendimento", "Anamnese", "IA assistiva", "Serviços e pacotes", "Cobranças diretas ou pela plataforma", "Recibos", "Contas a pagar e receber", "CRM básico", "SmartBots e Motor Modo como add-ons"]'::jsonb,
  '{"team": false, "modo": false, "clinic_queue": "basic"}'::jsonb,
  1),
-('pro', 'Pro', 19900, 200, 500, 1, 1,
- 'Consultório digital completo para operar, automatizar e crescer com MODO e CRM avançado.',
- '["200 atendimentos assistidos/mês", "Tudo do Start", "MODO incluída", "CRM completo", "Automações de retorno", "Transcrição/resumo avançado", "Pacotes e programas", "Fluxo de caixa", "Relatórios", "1 assistente/secretária"]'::jsonb,
+('pro', 'Profissional', 19700, 200, 12, 1, 1,
+ 'Consultório digital completo: SmartBots incluído (500 respostas/mês), Motor Modo Essencial (12 peças/mês) e NexOffice Health (gestão).',
+ '["200 atendimentos assistidos/mês", "Tudo do Essencial", "SmartBots incluído (500 respostas/mês)", "Motor Modo Essencial (12 peças/mês)", "NexOffice Health (gestão) incluído", "CRM completo", "Automações de retorno", "Transcrição/resumo avançado", "Pacotes e programas", "Fluxo de caixa", "Relatórios", "1 assistente/secretária"]'::jsonb,
  '{"team": "assistant", "modo": true, "advanced_crm": true}'::jsonb,
  2),
-('clinic', 'Clinic', 39900, 400, 1200, NULL, NULL,
- 'Operação para clínicas e equipes com recepção digital, múltiplos profissionais e controle gerencial.',
- '["400 atendimentos assistidos/mês", "Recepção digital por QR Code", "Múltiplos profissionais", "Permissões por função", "Fila e triagem", "Gestão de equipe", "Financeiro por profissional/unidade", "Repasses", "Dashboard gerencial", "MODO para equipe"]'::jsonb,
+('clinic', 'Clínica', 39700, 400, 28, NULL, NULL,
+ 'Operação para clínicas e equipes: SmartBots incluído (1.000 respostas/mês), Motor Modo Presença (28 peças/mês), NF via TaxAgent (franquia 50/mês).',
+ '["400 atendimentos assistidos/mês", "Recepção digital por QR Code", "Múltiplos profissionais", "SmartBots incluído (1.000 respostas/mês)", "Motor Modo Presença (28 peças/mês)", "NF via TaxAgent (franquia 50/mês)", "Permissões por função", "Fila e triagem", "Gestão de equipe", "Financeiro por profissional/unidade", "Repasses", "Dashboard gerencial", "MODO para equipe"]'::jsonb,
  '{"team": true, "multi_professional": true, "reception": true, "financial_management": true}'::jsonb,
  3)
 ON CONFLICT (code) DO UPDATE SET

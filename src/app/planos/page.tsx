@@ -18,37 +18,37 @@ const plans = [
   },
   {
     code: 'start',
-    name: 'Start',
+    name: 'Essencial',
     price: formatPlanPrice(PLANS.start),
     visits: '100 atendimentos assistidos/mês',
     description: 'Para começar com consultório digital, página profissional, agenda, IA, cobrança e financeiro básico.',
     icon: Stethoscope,
-    cta: 'Começar no Start',
+    cta: 'Começar no Essencial',
     href: '/register?plan=start',
-    features: ['Landing page e bio link', 'Agenda e pré-atendimento', 'Anamnese e IA assistiva', 'Serviços e pacotes', 'Cobranças diretas ou pela plataforma', 'Contas a pagar e receber', 'CRM básico'],
+    features: ['Landing page e bio link', 'Agenda e pré-atendimento', 'Anamnese e IA assistiva', 'Serviços e pacotes', 'Cobranças diretas ou pela plataforma', 'Contas a pagar e receber', 'CRM básico', 'SmartBots e Motor Modo como add-ons'],
   },
   {
     code: 'pro',
-    name: 'Pro',
+    name: 'Profissional',
     price: formatPlanPrice(PLANS.pro),
     visits: '200 atendimentos assistidos/mês',
     description: 'Para operar melhor, automatizar relacionamento e usar MODO como assistente de produtividade.',
     icon: Zap,
-    cta: 'Ir para o Pro',
+    cta: 'Ir para o Profissional',
     href: '/register?plan=pro',
     featured: true,
-    features: ['Tudo do Start', 'MODO incluída com franquia', 'CRM completo', 'Automações de retorno', 'Transcrição/resumo avançado', 'Fluxo de caixa e relatórios', '1 assistente/secretária'],
+    features: ['Tudo do Essencial', 'SmartBots incluído (500 respostas/mês)', 'Motor Modo Essencial incluído (12 peças/mês)', 'NexOffice Health (gestão) incluído', 'CRM completo', 'Automações de retorno', 'Transcrição/resumo avançado', 'Fluxo de caixa e relatórios', '1 assistente/secretária'],
   },
   {
     code: 'clinic',
-    name: 'Clinic',
+    name: 'Clínica',
     price: formatPlanPrice(PLANS.clinic),
     visits: '400 atendimentos assistidos/mês',
     description: 'Para clínicas e equipes com recepção digital, fila, múltiplos profissionais e operação gerencial.',
     icon: Building2,
-    cta: 'Conhecer Clinic',
+    cta: 'Conhecer Clínica',
     href: '/register?plan=clinic',
-    features: ['Recepção digital por QR Code', 'Múltiplos profissionais', 'Permissões por função', 'Financeiro por equipe/unidade', 'Repasses', 'Dashboards gerenciais', 'MODO para equipe'],
+    features: ['Recepção digital por QR Code', 'Múltiplos profissionais', 'SmartBots incluído (1.000 respostas/mês)', 'Motor Modo Presença incluído (28 peças/mês)', 'NF via TaxAgent (franquia 50/mês)', 'Permissões por função', 'Financeiro por equipe/unidade', 'Repasses', 'Dashboards gerenciais'],
   },
 ]
 
@@ -73,9 +73,9 @@ export default function PlanosPage() {
       </section>
 
       <section className="grid lg:grid-cols-3 gap-5">
-        <InfoCard title="Start" text="Começar a atender com aparência profissional, página própria, agenda, IA e financeiro essencial." />
-        <InfoCard title="Pro" text="Operar e crescer: mais atendimentos, MODO, CRM completo, automações, relatórios e assistente." />
-        <InfoCard title="Clinic" text="Gerir equipe, recepção digital, fila, múltiplos profissionais, permissões, repasses e controle gerencial." />
+        <InfoCard title="Essencial" text="Começar a atender com aparência profissional, página própria, agenda, IA e financeiro essencial." />
+        <InfoCard title="Profissional" text="Operar e crescer: mais atendimentos, SmartBots, Motor Modo, CRM completo, automações, relatórios e assistente." />
+        <InfoCard title="Clínica" text="Gerir equipe, recepção digital, fila, múltiplos profissionais, permissões, repasses e controle gerencial." />
       </section>
 
       <section className="rounded-[2rem] bg-emerald-50 border border-emerald-100 p-8 md:p-10 grid md:grid-cols-[1fr_auto] gap-6 items-center">

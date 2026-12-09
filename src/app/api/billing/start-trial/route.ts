@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { TRIAL_DAYS } from '@/lib/plans'
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       subscription,
-      message: 'Trial Pro de 15 dias ativado.',
+      message: `Trial Profissional de ${TRIAL_DAYS} dias ativado.`,
     })
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Erro inesperado' }, { status: 500 })

@@ -36,7 +36,7 @@ export default function ProRouteGuard({ children, featureKey, featureName, descr
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-emerald-100 mb-5">
               <Lock className="w-4 h-4" />
-              Recurso do MyDataMed Pro
+              Recurso da área comercial do MyDataMed
             </div>
 
             <h1 className="text-3xl md:text-4xl font-bold mb-3">{featureName}</h1>
@@ -47,12 +47,12 @@ export default function ProRouteGuard({ children, featureKey, featureName, descr
             <div className="grid sm:grid-cols-3 gap-3 mt-6">
               <MiniInfo icon={ShieldCheck} title="Free sempre" text="Acesso aos dados autorizados dos pacientes continua grátis." />
               <MiniInfo icon={Gift} title={`${TRIAL_DAYS} dias livres`} text="Teste a área comercial sem cobrança inicial." />
-              <MiniInfo icon={Wallet} title={`A partir de ${LOWEST_PAID_PRICE_LABEL}`} text="Start, Pro ou Clinic, pagos por Pix." />
+              <MiniInfo icon={Wallet} title={`A partir de ${LOWEST_PAID_PRICE_LABEL}`} text="Essencial, Profissional ou Clínica, pagos por Pix." />
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 mt-8">
               <Link href="/pro" className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 text-white px-6 py-3 font-semibold hover:bg-emerald-600">
-                Ativar 15 dias grátis
+                Ativar {TRIAL_DAYS} dias grátis
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 border border-white/15 text-white px-6 py-3 font-semibold hover:bg-white/15">

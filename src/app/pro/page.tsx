@@ -182,7 +182,7 @@ export default function ProPage() {
       <section className="grid md:grid-cols-3 gap-4">
         <FeatureCard icon={Shield} title="Free sempre" text="Acesso gratuito aos dados autorizados por pacientes mediante cadastro profissional." active />
         <FeatureCard icon={Gift} title={`${TRIAL_DAYS} dias livres`} text="Teste teleconsulta, CRM, pagamentos e documentos sem cobrança inicial." active={planStatus === 'trial' || planStatus === 'active'} />
-        <FeatureCard icon={CreditCard} title={`A partir de ${LOWEST_PAID_PRICE_LABEL}`} text="Start, Pro ou Clinic, pagos por Pix. O pagamento ativa o plano por 30 dias." active={planStatus === 'active'} />
+        <FeatureCard icon={CreditCard} title={`A partir de ${LOWEST_PAID_PRICE_LABEL}`} text="Essencial, Profissional ou Clínica, pagos por Pix. O pagamento ativa o plano por 30 dias." active={planStatus === 'active'} />
       </section>
 
       <section className="grid lg:grid-cols-[1fr_0.9fr] gap-6">

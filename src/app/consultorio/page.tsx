@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import ModulesSection from '@/components/ModulesSection'
 import {
   ArrowRight,
   Brain,
@@ -125,6 +126,10 @@ export default function ConsultorioPage() {
         <Stat label="Pagamentos pendentes" value={stats.pendingPayments} loading={loading} />
         <Stat label="Tarefas CRM" value={stats.crmTasks} loading={loading} />
       </section>
+
+      {/* Frente 3 (draft 09/12/2026) — ativação dos módulos SmartBots + Motor Modo.
+          Fluxo: portal → ativar SmartBots → ativar Motor Modo. */}
+      <ModulesSection />
 
       <section className="grid lg:grid-cols-4 gap-4">
         <Pillar href="/consulta-assistida" icon={Brain} title="Atendimento" description="Transcrição por voz, cards de apoio, evolução e nota final revisada." cta="Atender agora" />

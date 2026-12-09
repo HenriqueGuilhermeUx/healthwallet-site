@@ -70,6 +70,37 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Frente 3 (draft 09/12/2026) — Módulos SmartBots + Motor Modo em destaque.
+          Copy sem promessa clínica: sem diagnóstico, cura, previsão ou "100%
+          seguro"; sem vender telemedicina, gravação ou assinatura DocWallet
+          como prontos (assinatura real hoje: ClickSign). Preços dos módulos
+          NÃO impressos aqui: dependem da reconciliação §0 do blueprint
+          (código 129/199/399 vs. aprovado 97/197/397) — decisão do Henrique. */}
+      <section className="max-w-7xl mx-auto px-4 pb-16">
+        <div className="overflow-hidden rounded-[2rem] bg-slate-950 text-white p-8 md:p-10">
+          <p className="text-emerald-300 font-bold text-sm uppercase tracking-wide">Novos módulos do MyDataMed</p>
+          <h2 className="text-3xl md:text-5xl font-bold leading-tight mt-3">Seu consultório atende no WhatsApp. E se divulga com a sua aprovação.</h2>
+          <p className="text-white/70 mt-4 text-lg max-w-3xl">Dois módulos novos dentro do portal do profissional. Nada é publicado, agendado ou cobrado sem a sua confirmação.</p>
+          <div className="grid md:grid-cols-2 gap-4 mt-8">
+            <div className="rounded-3xl bg-white/10 border border-white/10 p-6">
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">SmartBots</p>
+              <h3 className="text-2xl font-bold mt-2">WhatsApp que atende por você</h3>
+              <p className="text-white/70 mt-3">Agenda, confirma e faz o pré-atendimento no WhatsApp da clínica, usando a sua agenda. Você revisa tudo antes de ligar.</p>
+              <p className="text-white/50 text-sm mt-3">O bot não dá diagnóstico, não receita e não substitui a sua equipe.</p>
+              <Link href="/consultorio" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 font-bold text-slate-950">Ativar no portal <icons.ArrowRight className="w-4 h-4" /></Link>
+            </div>
+            <div className="rounded-3xl bg-white/10 border border-white/10 p-6">
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-300">Motor Modo — powered by Modo</p>
+              <h3 className="text-2xl font-bold mt-2">Marketing que você aprova</h3>
+              <p className="text-white/70 mt-3">A Modo cria a semana de conteúdo do consultório — posts, stories e roteiros — e nada é publicado sem você aprovar.</p>
+              <p className="text-white/50 text-sm mt-3">Conteúdo de saúde segue as regras do seu conselho: sem promessa de cura ou de resultado.</p>
+              <Link href="/modo" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 font-bold text-white hover:bg-emerald-600">Ver o motor Modo <icons.ArrowRight className="w-4 h-4" /></Link>
+            </div>
+          </div>
+          <p className="text-white/50 text-sm mt-6">Incluídos nos planos Profissional e Clínica; no plano Essencial, como add-on. Assinatura de documentos continua pela ClickSign (ICP-Brasil).</p>
+        </div>
+      </section>
+
       <section className="max-w-7xl mx-auto px-4 pb-16">
         <div className="overflow-hidden rounded-[2rem] border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-8 md:p-10">
           <div className="grid lg:grid-cols-[1.08fr_0.92fr] gap-8 items-center">

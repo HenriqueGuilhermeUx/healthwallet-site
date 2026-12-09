@@ -5,13 +5,25 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'sonner'
-import { ArrowRight, Bot, ClipboardList, FileText, Loader2, MessageCircle, PenLine, Sparkles, Wand2 } from 'lucide-react'
+import { ArrowRight, Bot, CheckCircle2, ClipboardList, FileText, Loader2, MessageCircle, PenLine, ShieldCheck, Sparkles, Wand2 } from 'lucide-react'
 
 const templates = [
   { title: 'Post para Instagram', icon: PenLine, prompt: 'Crie um post educativo para pacientes sobre meu serviço principal, com linguagem simples e chamada para agendamento.' },
   { title: 'Mensagem de retorno', icon: MessageCircle, prompt: 'Crie uma mensagem de WhatsApp para lembrar o paciente de marcar retorno, de forma humana e profissional.' },
   { title: 'Orientação pós-atendimento', icon: FileText, prompt: 'Crie uma orientação pós-atendimento clara, sem diagnóstico novo, reforçando que o paciente deve seguir a orientação profissional.' },
   { title: 'Checklist da consulta', icon: ClipboardList, prompt: 'Crie um checklist de preparação para uma primeira consulta com perguntas e documentos importantes.' },
+]
+
+// Frente 3 (draft 09/12/2026) — Motor Modo com estado claro e próximos passos.
+// Nada muda no funcionamento atual (registro de uso + abrir a Modo): só o
+// cabeçalho de status e o guia de 3 passos. A geração/aprovação/publicação
+// dentro do portal depende da API interna Modo (molde NexOffice) — ver
+// MODULES_ACTIVATION_SPEC.md. Publicação direta no Instagram de terceiros
+// depende do Meta App Review; até lá, o fluxo real é baixar a peça e postar.
+const MODO_STEPS = [
+  { title: 'Completar o perfil público', text: 'Nome, especialidade, serviços e cidade — é daí que a Modo entende o seu consultório.', href: '/minha-pagina', cta: 'Completar perfil' },
+  { title: 'Ver a semana pronta', text: 'Posts educativos, stories e roteiros de Reel criados a partir da sua especialidade. Comece pelos modelos abaixo.', href: '#modelos', cta: 'Ver modelos' },
+  { title: 'Aprovar e publicar', text: 'Você aprova peça por peça. Nada é publicado sem a sua aprovação.', href: null, cta: null },
 ]
 
 export default function ModoPage() {
@@ -102,7 +114,31 @@ export default function ModoPage() {
         </div>
       </section>
 
-      <section className="grid lg:grid-cols-[0.9fr_1.1fr] gap-6">
+      <section className="rounded-3xl bg-white border border-gray-100 shadow-sm p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-bold text-gray-900 flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-700" /> Motor Modo — estado e próximos passos</h2>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${usage.included > 0 ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}`}>
+            {usage.included > 0 ? 'Incluído no seu plano' : 'Add-on no seu plano'}
+          </span>
+        </div>
+        <p className="text-sm text-gray-600 mt-2">Motor de marketing por Modo. Nada é publicado sem a sua aprovação.</p>
+        <ol className="grid md:grid-cols-3 gap-3 mt-4">
+          {MODO_STEPS.map((step, i) => (
+            <li key={step.title} className="rounded-2xl bg-gray-50 border border-gray-100 p-4">
+              <span className="inline-flex w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold items-center justify-center">{i + 1}</span>
+              <p className="font-semibold text-gray-900 text-sm mt-2">{step.title}</p>
+              <p className="text-sm text-gray-600 mt-1">{step.text}</p>
+              {step.href ? <a href={step.href} className="inline-flex items-center gap-1 mt-2 text-sm font-semibold text-emerald-700 hover:underline">{step.cta} <ArrowRight className="w-4 h-4" /></a> : null}
+            </li>
+          ))}
+        </ol>
+        <p className="flex gap-2 text-xs text-gray-500 mt-4">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+          Conteúdo de saúde segue as regras do seu conselho: sem promessa de cura ou de resultado. A publicação direta no Instagram depende da liberação da Meta — até lá, você baixa a peça aprovada e posta.
+        </p>
+      </section>
+
+      <section id="modelos" className="grid lg:grid-cols-[0.9fr_1.1fr] gap-6">
         <div className="rounded-3xl bg-white border border-gray-100 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-gray-900 flex items-center gap-2"><Wand2 className="w-5 h-5 text-violet-700" /> Solicitação rápida</h2>
           <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ex: crie uma mensagem para pacientes faltantes remarcando a consulta..." className="w-full min-h-[180px] rounded-2xl border border-gray-200 p-4 outline-none focus:ring-2 focus:ring-violet-500/20" />

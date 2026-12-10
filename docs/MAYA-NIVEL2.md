@@ -50,14 +50,20 @@ no Nível 1.
 
 ## Cliente Modo (`src/lib/modo.ts`)
 
-`createModoPieceDraft()` fala com o bridge da Modo (PR #204) em
-`{MODO_INTERNAL_API_URL}{MODO_INTERNAL_API_PREFIX}/pieces`, com
-`Authorization: Bearer MYDATAMED_SERVICE_KEY`, body
-`{ professional_user_id, topic, brief, status: 'draft', publishing: false }`.
-O contrato espelha o `nexoffice-marketing-routes` (só-proposta); o bridge
-ainda está em draft no repo Modo — validar quando sair de draft. O brief da
-Modo no chat agora vira rascunho de fato com o toque "Criar rascunho na
-Modo"; sem bridge, volta a copiar o texto (Nível 1).
+`createModoPieceDraft()` fala com o bridge da Modo (PR #204, mergeado no
+repo modo em `282dafc`) em
+`{MODO_INTERNAL_API_URL}{MODO_INTERNAL_API_PREFIX}/content/drafts`, com
+headers `x-mydatamed-key` + `x-mydatamed-workspace-id` (id do profissional),
+body ContentDraftInput
+`{ brandName, niche: 'saude_estetica', contentType, objective, brief, channel: 'Instagram' }`
+e resposta `201 { request: { id }, governance }` — o ID do rascunho está em
+`request.id`. O contrato espelha o `nexoffice-marketing-routes`
+(só-proposta). Corrigido 10/12: a versão anterior chamava
+`POST .../pieces` com `Authorization: Bearer` e body
+`{ professional_user_id, topic, brief, status, publishing }` — rota, auth,
+body e id que não existem no bridge. O brief da Modo no chat agora vira
+rascunho de fato com o toque "Criar rascunho na Modo"; sem bridge, volta a
+copiar o texto (Nível 1).
 
 ## Rotinas agendadas (estilo Dot)
 

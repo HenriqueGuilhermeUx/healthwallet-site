@@ -15,6 +15,8 @@ const SELECT_FULL = `
   id, medico_id, paciente_id, tipo, data_emissao, status,
   cid_principal_id, cid_secundario_id, texto_cabecalho, texto_rodape,
   clicksign_document_key, clicksign_sign_url, pdf_assinado_url, pdf_final_path,
+  signature_provider, docwallet_request_id, docwallet_sign_url,
+  docwallet_content_hash, docwallet_final_hash,
   assinado_em, enviado_paciente_em, created_at, updated_at,
   receita_itens ( id, posologia, quantidade, duracao_dias, via_administracao, observacoes, ordem, medicamento_id ),
   cid_principal:cids!receitas_cid_principal_id_fkey ( id, codigo, descricao )

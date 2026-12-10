@@ -36,7 +36,7 @@ export type StaffCrmTaskItem = {
 
 export type StaffContext = {
   generatedAt: string
-  professional: { specialty: string | null }
+  professional: { id: string; specialty: string | null }
   agendaToday: { available: boolean; count: number; items: StaffAgendaItem[] }
   crmTasks: { available: boolean; pending: number; overdue: number; items: StaffCrmTaskItem[] }
   handoffs: { available: boolean; pending: number; items: { id: string; createdAt: string }[] }
@@ -184,7 +184,7 @@ export async function buildStaffContext(userId: string): Promise<StaffContext> {
   const planCode = plan || 'free'
   return {
     generatedAt: nowIso,
-    professional: { specialty },
+    professional: { id: userId, specialty },
     agendaToday: agenda,
     crmTasks: crm,
     handoffs,

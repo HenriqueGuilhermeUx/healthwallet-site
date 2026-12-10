@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import MayaCard from '@/components/MayaCard'
 import { toast } from 'sonner'
 import { ArrowRight, CalendarDays, CheckCircle, Clock, CreditCard, Loader2, Plus, RefreshCw, Save, UserPlus, Video } from 'lucide-react'
 
@@ -173,6 +174,8 @@ export default function AgendaPage() {
           <HeroStat label="A cobrar" value={stats.pendingPayment} />
         </div>
       </section>
+
+      <MayaCard compact />
 
       <section className="grid lg:grid-cols-[0.85fr_1.15fr] gap-6">
         <Card title="Novo agendamento" icon={Plus}>

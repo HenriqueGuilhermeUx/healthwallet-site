@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import MayaCard from '@/components/MayaCard'
 import {
   ArrowRight,
   Brain,
@@ -133,6 +134,8 @@ export default function ConsultorioPage() {
         <Pillar href="/financeiro" icon={ReceiptText} title="Cobrança" description="Pix, teleconsulta, planos, recorrência e controle de pagamento." cta="Cobrar" />
         <Pillar href="/lgpd-consultorio" icon={ShieldCheck} title="LGPD" description="Consentimentos, auditoria, dados sensíveis e checklist do consultório." cta="Organizar LGPD" />
       </section>
+
+      <MayaCard />
 
       <section className="rounded-3xl bg-gradient-to-br from-emerald-900 via-slate-950 to-violet-950 text-white p-6 md:p-8 shadow-xl flex flex-col md:flex-row md:items-center gap-6">
         <div className="flex-1">

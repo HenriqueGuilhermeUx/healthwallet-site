@@ -208,7 +208,7 @@ export function answerLocally(message: string, ctx: StaffContext): LocalAnswer {
     if (has(msg, 'sugere', 'ideia', 'brief', 'peca', 'post')) {
       const brief = `Pauta: ${specialty} — tema da semana para o consultório.\n\nBrief: peça educativa curta sobre ${specialty}, tom acolhedor e linguagem simples, com chamada para agendamento. Formato sugerido: carrossel ou imagem única. Revisar antes de aprovar no /modo.`
       return {
-        text: 'Preparei um rascunho de brief de peça da Modo (só texto por enquanto — o cliente Modo no portal ainda não existe, então nada é enviado; copie e leve para o /modo):',
+        text: 'Preparei um rascunho de brief de peça da Modo. Revise e toque em “Criar rascunho na Modo” — só então ele vai para o bridge (como rascunho, sem publicar). Se o bridge não estiver configurado, eu copio o texto para você colar no /modo:',
         draft: { kind: 'modo_brief', topic: `${specialty} — tema da semana`, brief },
         links: [{ label: 'Abrir /modo', href: '/modo' }],
       }

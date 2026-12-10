@@ -5,6 +5,13 @@
 // créditos Modo, status do SmartBots e assinaturas pendentes (só status).
 // NUNCA conteúdo clínico. Sem token → 401. Também devolve o briefing do
 // dia (padrão getAttentionFeed da Nexa): itens só-leitura, máx. 12.
+//
+// Uma Maya por produto (§8.3): todo o contexto aqui é montado com escopo por
+// profissional + produto 'mydatamed' (ver MAYA_PRODUCT em
+// src/lib/maya-level2.ts). O que a Maya do MyDataMed sabe — contexto,
+// memória e delegação — não vaza para a do NexJud e vice-versa: não há
+// memória compartilhada entre produtos, e a assistente não tem credencial
+// nem rota para nenhum outro produto.
 
 import { NextRequest } from 'next/server'
 import { staffJson, validateStaffSession } from '@/lib/staff'

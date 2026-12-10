@@ -6,6 +6,15 @@ import { supabase } from '@/lib/supabase'
 import { answerLocally, type MayaDraft } from '@/lib/maya-local'
 import type { BriefingItem, StaffContext } from '@/lib/staff-context'
 import {
+  DEFAULT_DELEGATION,
+  MAYA_LEVEL2_ACTION_LABELS,
+  MAYA_MEMORY_KEY_LABELS,
+  type MayaActionRecord,
+  type MayaDelegation,
+  type MayaLevel2Action,
+  type MayaMemoryEntry,
+} from '@/lib/maya-level2'
+import {
   Bot,
   CalendarDays,
   Check,
@@ -48,6 +57,17 @@ const ERROR_LABELS: Record<string, string> = {
   context_unavailable: 'Não consegui ler o contexto do consultório agora.',
   title_required: 'Informe o título da tarefa.',
   task_create_failed: 'Não consegui criar a tarefa — tente de novo.',
+  delegation_required: 'Ative o Nível 2 nas configurações da Maya para essa ação.',
+  daily_cap_reached: 'Teto diário de follow-ups da Maya atingido — revise os rascunhos criados.',
+  bridge_not_configured: 'Bridge da Modo não configurado — copiei o brief para você colar no /modo.',
+  bridge_unavailable: 'Bridge da Modo indisponível — copiei o brief para você colar no /modo.',
+  brief_required: 'Falta o tema ou o brief da peça.',
+  delegation_unavailable: 'Delegação indisponível — rode o SQL_MAYA_NIVEL2_V1.sql no Supabase.',
+  actions_unavailable: 'Não consegui ler o registro de ações agora.',
+  memory_unavailable: 'Memória indisponível — rode o SQL_MAYA_NIVEL2_V1.sql no Supabase.',
+  memory_opt_in_required: 'Ative a memória da Maya antes de salvar.',
+  delegate_unavailable: 'Não consegui executar essa ação agora — tente de novo.',
+  weekly_review_unavailable: 'Não consegui gerar a revisão da semana agora.',
 }
 
 const TASK_TYPE_OPTIONS = [
@@ -127,6 +147,12 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
   const [draftState, setDraftState] = useState<Record<number, MayaDraft>>({})
   const [draftBusy, setDraftBusy] = useState<Record<number, boolean>>({})
   const [draftDone, setDraftDone] = useState<Record<number, string>>({})
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [delegation, setDelegation] = useState<MayaDelegation>(DEFAULT_DELEGATION)
+  const [delegationLoaded, setDelegationLoaded] = useState(false)
+  const [actionsLog, setActionsLog] = useState<MayaActionRecord[]>([])
+  const [memoryInputs, setMemoryInputs] = useState<Record<string, string>>({})
+  const [settingsBusy, setSettingsBusy] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   // Briefing do dia: só 1x ao abrir, no card completo (não no compacto da /agenda).
@@ -162,6 +188,138 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
       return ctx
     } catch {
       return null
+    }
+  }
+
+  // Configurações da Maya (Nível 2): delegação, memória e registro de ações.
+  async function loadSettings() {
+    try {
+      const { res, payload } = await authedFetch('/api/staff/delegation')
+      if (res.ok && payload?.delegation) setDelegation(payload.delegation as MayaDelegation)
+      setDelegationLoaded(true)
+    } catch {
+      setDelegationLoaded(true)
+    }
+    try {
+      const { res, payload } = await authedFetch('/api/staff/actions?limit=20')
+      if (res.ok && Array.isArray(payload?.actions)) setActionsLog(payload.actions as MayaActionRecord[])
+    } catch {}
+    try {
+      const { res, payload } = await authedFetch('/api/staff/memory')
+      if (res.ok && Array.isArray(payload?.memory)) {
+        const entries = payload.memory as MayaMemoryEntry[]
+        setMemoryInputs(Object.fromEntries(entries.map((e) => [e.key, e.value])))
+      }
+    } catch {}
+  }
+
+  function toggleSettings() {
+    const next = !settingsOpen
+    setSettingsOpen(next)
+    if (next) void loadSettings()
+  }
+
+  async function saveDelegation(next: MayaDelegation) {
+    setSettingsBusy(true)
+    setError('')
+    try {
+      const { res, payload } = await authedFetch('/api/staff/delegation', {
+        method: 'POST',
+        body: JSON.stringify({ level: next.level, daily_followup_cap: next.dailyFollowupCap, memory_opt_in: next.memoryOptIn }),
+      })
+      if (!res.ok) throw new Error(String(payload?.error || 'delegation_unavailable'))
+      setDelegation(payload.delegation as MayaDelegation)
+      void loadSettings()
+    } catch (err) {
+      setError(ERROR_LABELS[err instanceof Error ? err.message : ''] || 'Não consegui salvar a delegação.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  async function saveMemory(key: string) {
+    const value = (memoryInputs[key] || '').trim()
+    if (!value) return
+    setSettingsBusy(true)
+    setError('')
+    try {
+      const { res, payload } = await authedFetch('/api/staff/memory', {
+        method: 'POST',
+        body: JSON.stringify({ key, value }),
+      })
+      if (!res.ok) throw new Error(String(payload?.error || 'memory_unavailable'))
+      void loadSettings()
+    } catch (err) {
+      setError(ERROR_LABELS[err instanceof Error ? err.message : ''] || 'Não consegui salvar a memória.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  async function clearMemory() {
+    if (!window.confirm('Apagar TODA a memória da Maya (tom da clínica e preferências)? Cada conversa volta a começar do zero.')) return
+    setSettingsBusy(true)
+    setError('')
+    try {
+      const { res, payload } = await authedFetch('/api/staff/memory', { method: 'DELETE' })
+      if (!res.ok) throw new Error(String(payload?.error || 'memory_unavailable'))
+      setMemoryInputs({})
+      void loadSettings()
+    } catch (err) {
+      setError(ERROR_LABELS[err instanceof Error ? err.message : ''] || 'Não consegui apagar a memória.')
+    } finally {
+      setSettingsBusy(false)
+    }
+  }
+
+  function pushMayaMessage(text: string) {
+    setMessages((prev) => [...prev, { role: 'maya', text }])
+  }
+
+  async function runDelegated(task: MayaLevel2Action | 'weekly_review') {
+    if (loading) return
+    setLoading(true)
+    setError('')
+    try {
+      if (task === 'weekly_review') {
+        const { res, payload } = await authedFetch('/api/staff/routines/weekly-review')
+        if (!res.ok) throw new Error(String(payload?.error || 'weekly_review_unavailable'))
+        const review = payload?.review as { text?: string } | undefined
+        pushMayaMessage(`Revisão da semana (rascunho, só dentro do portal — nada enviado):\n\n${review?.text || ''}`)
+        return
+      }
+      const { res, payload } = await authedFetch('/api/staff/delegate', {
+        method: 'POST',
+        body: JSON.stringify({ task }),
+      })
+      if (!res.ok) throw new Error(String(payload?.error || 'delegate_unavailable'))
+      if (task === 'organize_crm_queue') {
+        const ordered = (payload?.ordered as { title?: string; dueAt?: string | null }[] | undefined) || []
+        pushMayaMessage(
+          ordered.length === 0
+            ? 'Fila do CRM organizada: nenhuma tarefa pendente.'
+            : `Fila do CRM organizada por prazo (vencidas primeiro):\n${ordered.slice(0, 10).map((t, i) => `${i + 1}. ${t.title || 'tarefa'}${t.dueAt ? ` — vence ${new Date(t.dueAt).toLocaleDateString('pt-BR')}` : ''}`).join('\n')}`,
+        )
+      } else if (task === 'create_followup_drafts') {
+        const created = (payload?.created as { title?: string }[] | undefined) || []
+        pushMayaMessage(
+          created.length === 0
+            ? 'Nenhum follow-up novo para criar: sem consultas realizadas nos últimos 7 dias sem rascunho, ou teto do dia atingido.'
+            : `Criei ${created.length} rascunho(s) de follow-up pós-consulta (visíveis no CRM, nada enviado):\n${created.map((c) => `• ${c.title || ''}`).join('\n')}`,
+        )
+      } else if (task === 'prepare_fitting_list') {
+        const freeDays = (payload?.freeDays as string[] | undefined) || []
+        pushMayaMessage(
+          `Lista de encaixes da semana (${String(payload?.week || '')}):\n${freeDays.length ? freeDays.map((d) => `• ${new Date(`${d}T12:00:00`).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} — livre`).join('\n') : 'Sem dia livre nesta semana.'}`,
+        )
+      } else {
+        pushMayaMessage(`Rascunho de mensagem de retorno (nada enviado):\n\n${String(payload?.draft || '')}`)
+      }
+      void loadSettings()
+    } catch (err) {
+      setError(ERROR_LABELS[err instanceof Error ? err.message : ''] || 'Não consegui executar essa ação.')
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -280,8 +438,22 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
         }
         setDraftDone((prev) => ({ ...prev, [index]: `Resposta “${draft.label}” salva no /whatsapp.` }))
       } else if (draft.kind === 'modo_brief') {
-        await navigator.clipboard.writeText(draft.brief).catch(() => {})
-        setDraftDone((prev) => ({ ...prev, [index]: 'Brief copiado — cole no /modo. O cliente Modo no portal ainda não existe, por isso nada foi enviado.' }))
+        // Nível 2: o brief vira rascunho de fato no bridge da Modo (só
+        // rascunho, sem publicar). Sem bridge configurado (503), volta ao
+        // comportamento do Nível 1: copiar o texto para o /modo.
+        const { res, payload } = await authedFetch('/api/modo/pieces', {
+          method: 'POST',
+          body: JSON.stringify({ topic: draft.topic, brief: draft.brief }),
+        })
+        if (!res.ok) {
+          if (payload?.error === 'bridge_not_configured' || payload?.error === 'bridge_unavailable') {
+            await navigator.clipboard.writeText(draft.brief).catch(() => {})
+            setDraftDone((prev) => ({ ...prev, [index]: 'Bridge da Modo não configurado — brief copiado, cole no /modo.' }))
+            return
+          }
+          throw new Error(String(payload?.error || 'bridge_unavailable'))
+        }
+        setDraftDone((prev) => ({ ...prev, [index]: `Rascunho criado na Modo${payload?.pieceId ? ` (${String(payload.pieceId)})` : ''} — aprove no /modo. Nada publicado.` }))
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não consegui salvar — tente de novo.')
@@ -355,7 +527,7 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
     }
     return (
       <div className="mt-3 space-y-2 rounded-xl bg-white border border-violet-200 p-3">
-        <p className="text-xs font-semibold text-violet-700">RASCUNHO — brief da Modo (só texto; nada enviado)</p>
+        <p className="text-xs font-semibold text-violet-700">RASCUNHO — brief da Modo (nada publicado)</p>
         <textarea
           value={draft.brief}
           onChange={(e) => setDraftState((prev) => ({ ...prev, [index]: { ...draft, brief: e.target.value } }))}
@@ -366,7 +538,7 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
           disabled={draftBusy[index]}
           className="inline-flex items-center gap-2 rounded-xl bg-violet-700 text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
         >
-          <Copy className="w-4 h-4" /> Copiar brief
+          <Copy className="w-4 h-4" /> Criar rascunho na Modo
         </button>
       </div>
     )
@@ -384,7 +556,9 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
       <p className="text-sm text-gray-600">
         Converse sobre a operação do consultório: agenda do dia, pendências do
         CRM, handoffs do WhatsApp, créditos da Modo e respostas padrão. A Maya
-        não diagnostica, não receita e não vê dados clínicos.
+        não diagnostica, não receita e não vê dados clínicos. Nas configurações
+        abaixo: delegação Nível 2, memória com opt-in e o registro de tudo que
+        ela fez.
       </p>
 
       {showBriefing ? (
@@ -544,6 +718,134 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
         <p className="text-xs text-gray-400 flex items-center gap-1">
           <ChevronDown className="w-3 h-3" /> A Maya prepara rascunhos — nada é enviado ou salvo sem a sua aprovação.
         </p>
+
+        {!compact ? (
+          <div className="mt-4 rounded-2xl border border-gray-200">
+            <button onClick={toggleSettings} className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-gray-900">
+              Configurações da Maya — delegação, memória e registro
+              <ChevronDown className={`w-4 h-4 transition-transform ${settingsOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {settingsOpen ? (
+              <div className="px-4 pb-4 space-y-4 text-sm">
+                <div>
+                  <p className="font-semibold text-gray-900">
+                    Nível de autoridade: {delegationLoaded ? (delegation.level === 2 ? 'Nível 2 — executa dentro da casa' : 'Nível 1 — só prepara rascunhos') : 'carregando…'}
+                  </p>
+                  <p className="text-xs text-gray-600 mt-1">
+                    No Nível 2 a Maya executa sozinha só ações internas e reversíveis (organizar a fila, criar rascunhos de follow-up até {delegation.dailyFollowupCap}/dia, lista de encaixes, rascunho de retorno) — e tudo fica registrado abaixo. Nada externo sai sem a sua aprovação: WhatsApp, e-mail, publicação, agendamento, assinatura e cobrança continuam exigindo o seu toque.
+                  </p>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {delegation.level === 1 ? (
+                      <button
+                        onClick={() => saveDelegation({ ...delegation, level: 2 })}
+                        disabled={settingsBusy}
+                        className="rounded-xl bg-violet-700 text-white px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+                      >
+                        Ativar Nível 2
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => saveDelegation({ ...delegation, level: 1 })}
+                        disabled={settingsBusy}
+                        className="rounded-xl border border-red-300 text-red-700 px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
+                      >
+                        Revogar — voltar ao Nível 1
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {delegation.level === 2 ? (
+                  <div>
+                    <p className="font-semibold text-gray-900">Ações delegadas (Nível 2)</p>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {(['organize_crm_queue', 'create_followup_drafts', 'prepare_fitting_list', 'draft_return_message'] as const).map((task) => (
+                        <button
+                          key={task}
+                          onClick={() => runDelegated(task)}
+                          disabled={loading || settingsBusy}
+                          className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60"
+                        >
+                          {MAYA_LEVEL2_ACTION_LABELS[task]}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => runDelegated('weekly_review')}
+                        disabled={loading || settingsBusy}
+                        className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-60"
+                      >
+                        Revisão da semana
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div>
+                  <p className="font-semibold text-gray-900">Memória da Maya</p>
+                  <label className="flex items-start gap-2 text-xs text-gray-600 mt-1">
+                    <input
+                      type="checkbox"
+                      checked={delegation.memoryOptIn}
+                      onChange={(e) => saveDelegation({ ...delegation, memoryOptIn: e.target.checked })}
+                      disabled={settingsBusy}
+                      className="mt-0.5 accent-violet-700"
+                    />
+                    <span>Lembrar o tom da clínica e minhas preferências entre conversas (opt-in). Sem isso, cada conversa começa do zero. Nunca grava conteúdo clínico nem dado de paciente.</span>
+                  </label>
+                  {delegation.memoryOptIn ? (
+                    <div className="space-y-2 mt-2">
+                      {(['clinic_tone', 'preferences'] as const).map((key) => (
+                        <div key={key}>
+                          <label className="text-xs font-semibold text-gray-700">{MAYA_MEMORY_KEY_LABELS[key]}</label>
+                          <div className="flex gap-2 mt-1">
+                            <input
+                              value={memoryInputs[key] || ''}
+                              onChange={(e) => setMemoryInputs((prev) => ({ ...prev, [key]: e.target.value }))}
+                              className="flex-1 rounded-lg border border-gray-200 px-2 py-2 text-sm"
+                              placeholder={key === 'clinic_tone' ? 'Ex.: tom acolhedor, linguagem simples' : 'Ex.: prefiro follow-up em 2 dias'}
+                            />
+                            <button
+                              onClick={() => saveMemory(key)}
+                              disabled={settingsBusy || !(memoryInputs[key] || '').trim()}
+                              className="rounded-xl bg-violet-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-60"
+                            >
+                              Salvar
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      <button
+                        onClick={clearMemory}
+                        disabled={settingsBusy}
+                        className="text-xs font-semibold text-red-700 hover:underline disabled:opacity-60"
+                      >
+                        Apagar toda a memória
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div>
+                  <p className="font-semibold text-gray-900">Registro de ações da Maya</p>
+                  {actionsLog.length === 0 ? (
+                    <p className="text-xs text-gray-600 mt-1">Nenhuma ação registrada ainda.</p>
+                  ) : (
+                    <ul className="mt-1 space-y-1 max-h-[180px] overflow-y-auto">
+                      {actionsLog.map((a) => (
+                        <li key={a.id} className="text-xs text-gray-700">
+                          <span className="font-semibold">{a.action}</span>
+                          {' — '}
+                          {new Date(a.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                          {` (Nível ${a.delegationLevel})`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   )

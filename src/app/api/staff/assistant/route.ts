@@ -4,11 +4,16 @@
 // `mydatamed-assistant` do smart-bot-staff (molde: nexoffice-assistant.mts —
 // auth por service key, só contexto operacional, zero ação externa).
 //
-// A função ainda NÃO existe no smart-bot-staff: sem STAFF_ASSISTANT_URL +
-// MYDATAMED_ASSISTANT_SERVICE_KEY configuradas, a rota responde 503
-// `assistant_not_configured` (claro, sem vazar detalhe interno) e o
-// MayaCard cai para o modo local (contexto + base de conhecimento curada).
+// A função existe no smart-bot-staff (mydatamed-assistant): sem
+// STAFF_ASSISTANT_URL + MYDATAMED_ASSISTANT_SERVICE_KEY configuradas, a
+// rota responde 503 `assistant_not_configured` (claro, sem vazar detalhe
+// interno) e o MayaCard cai para o modo local (contexto + base de
+// conhecimento curada).
 // Guardrails: a assistente nunca diagnostica/receita; o aviso vai na UI.
+// Contrato com a função (auditoria 10/12, Q1): a função exige o header
+// `x-mydatamed-professional-id` (400 `mydatamed_professional_required`
+// sem ele) e confere `context.professional.id` contra ele (403 em
+// mismatch) — o header e o id no contexto são enviados aqui.
 
 import { NextRequest } from 'next/server'
 import { staffJson, validateStaffSession } from '@/lib/staff'
@@ -49,6 +54,10 @@ export async function POST(req: NextRequest) {
         accept: 'application/json',
         'x-staff-source': 'mydatamed',
         'x-staff-subject': String(user.id).slice(0, 200),
+        // Header obrigatório da função mydatamed-assistant (auditoria
+        // 10/12, Q1): sem ele a função devolve 400
+        // `mydatamed_professional_required` e todo chat falha.
+        'x-mydatamed-professional-id': String(user.id).slice(0, 200),
       },
       // Só contexto operacional (montado pela /api/staff/context) + a base
       // de conhecimento curada. Nenhum dado clínico.

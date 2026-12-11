@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:modo": "npx tsc src/lib/modo.ts src/lib/modo.test.ts --outDir \"$HOME/.cache/modo-bridge-test-build\" --rootDir src/lib --module nodenext --target es2022 --skipLibCheck --esModuleInterop --noEmit false && node --test \"$HOME/.cache/modo-bridge-test-build/modo.test.js\"",
+    "test:staff-assistant": "node --test scripts/staff-assistant-contract.test.mjs",
     "etl:anvisa": "node scripts/etl-anvisa.mjs",
     "etl:anvisa:dry": "ETL_DRY_RUN=true node scripts/etl-anvisa.mjs"
   },

@@ -1,6 +1,6 @@
 /**
  * "Documentos e assinaturas" dentro do MyDataMed (frente D) — UI minima,
- * sem marca DocWallet. Com a flag desligada a rota responde como
+ * sem marca DocWallet (reconciliado c/ contrato real #41). Com a flag desligada a rota responde como
  * indisponivel e nao aparece em nenhum menu (nenhum menu foi tocado).
  */
 import { DOCWALLET_PLAN_LIMITS, docWalletHiddenEnabled } from "@/lib/docwallet-service";
@@ -26,7 +26,7 @@ export default function DocumentosPage() {
             eletronicas, {l.icpSignatures} ICP-Brasil</li>
         ))}
       </ul>
-      {/* TODO: listagem real via GET /api/service/v1/documents (frente A) */}
+      {/* TODO: listagem e local (backend #41 nao tem GET de lista; so GET por id). */}
     </main>
   );
 }

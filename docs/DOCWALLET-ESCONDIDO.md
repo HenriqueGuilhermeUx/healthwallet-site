@@ -119,3 +119,35 @@ ao cliente final sem teste ponta a ponta.
   testada ponta a ponta; nada muda nesta PR. LGPD: documento de saude e dado sensivel;
   so atravessa o documento a assinar, nunca prontuario.
 
+## Rodada 3 (11/12/2026) — contrato novo do backend #41 (frente A em paralelo)
+
+- `POST /api/service/v1/documents` e `/signatures` agora enviam
+  `workspace_ref` (prefixado pelo produto, derivado SO da sessao no
+  servidor — id interno, sem PII) e `workspace_limits`
+  `{documents, electronic_signatures, icp_signatures}` derivados da tabela
+  do plano de origem resolvido no servidor. Browser nunca manda
+  workspace/limites (campos do corpo sao ignorados/nao lidos).
+- `402 service_quota` novo `{scope:"workspace"|"account", metric, limit,
+  used, workspace_ref, period}`: cliente expoe `quota` e mensagem clara
+  (workspace = franquia do plano acabou, upgrade/proximo mes; account =
+  limite geral do servico, suporte/proximo periodo). Formato legado
+  `limit{kind}` continua aceito na leitura.
+- `GET /api/service/v1/usage?workspace_ref=&period=YYYY-MM` (sem
+  workspace = agregado da conta).
+- `signature_mode:"icp"` exige `pdf_base64`: recusado localmente (UI +
+  servidor + nucleo) sem rede; texto so na eletronica.
+- Webhook: so `signature.completed`, HMAC `t.rawBody`
+  (`X-DocWallet-Signature`), `X-DocWallet-Event-Id` conferido com o
+  payload, dedupe persistente por eventId (insert unique; replay = 200
+  sem reprocessar; store indisponivel = 503 p/ retry, nunca 200 sem
+  dedupe). Tabela SQL incluida na PR, NAO aplicada.
+- Flags seguem DESLIGADAS; nada mergeado/publicado nesta rodada. Ordem de
+  merge: #41 -> rebase #40 -> #31 -> #32 -> escondidos. Flags/chaves/SQL
+  so pos merge+deploy+staging (1 workspace piloto, teste real completo).
+
+- MyDataMed: workspace = profissional (`mydatamed:<id interno>`), plano
+  free/start/pro/clinic da tabela. ATENCAO: ainda NAO ha rota server-side
+  de criacao nesta PR (so nucleo + webhook + UI `/documentos`): resolver
+  profissional+plano da sessao (getUserFromSession/plans.ts) e ligar a
+  rota e pre-requisito p/ ativar; fallback `service_login` intacto.
+  Dedupe em `docwallet_hidden_events` (SQL atualizado, nao aplicado).

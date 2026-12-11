@@ -18,7 +18,9 @@ export default function DocumentosPage() {
     <main style={{ padding: 24 }}>
       <h1>Documentos e assinaturas</h1>
       <p>Receitas, atestados, termos e contratos do consultorio, com assinatura
-        eletronica ou ICP-Brasil e trilha de evidencias.</p>
+        eletronica ou ICP-Brasil (ICP exige o PDF original) e trilha de
+        evidencias. A franquia e por profissional, conforme o seu plano;
+        ao acabar, o envio e bloqueado ate o proximo mes ou upgrade.</p>
       <h2>Franquia mensal do seu plano</h2>
       <ul>
         {Object.entries(DOCWALLET_PLAN_LIMITS).map(([plan, l]) => (

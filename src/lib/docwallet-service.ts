@@ -55,9 +55,10 @@ export class DocWalletHiddenError extends Error {
   code: string;
   status?: number;
   limit?: { kind: string; limit: number; used: number };
-  constructor(code: string, message: string, extra?: { status?: number; limit?: { kind: string; limit: number; used: number } }) {
+  quota?: DocWalletQuotaDetail;
+  constructor(code: string, message: string, extra?: { status?: number; limit?: { kind: string; limit: number; used: number }; quota?: DocWalletQuotaDetail }) {
     super(message); this.name = "DocWalletHiddenError"; this.code = code;
-    this.status = extra?.status; this.limit = extra?.limit;
+    this.status = extra?.status; this.limit = extra?.limit; this.quota = extra?.quota;
   }
 }
 
@@ -82,6 +83,67 @@ export function checkDocWalletQuota(
   const used = kind === "document" ? usage.documents
     : kind === "electronic" ? usage.electronicSignatures : usage.icpSignatures;
   return { allowed: used < limit, limit, used, warn80: limit > 0 && used / limit >= 0.8 };
+}
+
+/** Rodada 3 (contrato novo #41): workspace_ref estavel, prefixado pelo
+ *  produto, derivado SO da sessao no servidor (id interno do profissional/
+ *  condominio/usuario/organizacao). Nunca e-mail/CPF/nome, nunca do corpo
+ *  livre do browser. workspace_limits sai da tabela do plano de origem
+ *  (planCode resolvido no servidor), nunca de limites enviados pelo cliente. */
+export type DocWalletWorkspaceLimits = { documents: number; electronic_signatures: number; icp_signatures: number };
+export type DocWalletQuotaDetail = {
+  scope: "workspace" | "account"; metric: string;
+  limit: number | null; used: number; workspaceRef?: string; period?: string;
+};
+export function docWalletWorkspaceRef(internalId: string | number): string {
+  const id = String(internalId ?? "").trim();
+  if (!id || id.length > 120 || /[@\s]/.test(id))
+    throw new DocWalletHiddenError("invalid_input", "workspace invalido (use id interno da sessao, sem PII).");
+  return id.startsWith(`${DOCWALLET_PRODUCT}:`) ? id : `${DOCWALLET_PRODUCT}:${id}`;
+}
+export function workspaceLimitsForPlan(plan: DocWalletPlanCode): DocWalletWorkspaceLimits {
+  const l = DOCWALLET_PLAN_LIMITS[plan];
+  if (!l) throw new DocWalletHiddenError("invalid_input", "Plano sem franquia de documentos.");
+  return { documents: l.documents, electronic_signatures: l.electronicSignatures, icp_signatures: l.icpSignatures };
+}
+const QUOTA_METRIC_LABEL: Record<string, string> = {
+  documents: "documentos", electronic_signatures: "assinaturas eletronicas",
+  signatures: "assinaturas eletronicas", icp_signatures: "assinaturas ICP-Brasil", icp: "assinaturas ICP-Brasil",
+};
+/** 402 novo {scope,metric,limit,used,workspace_ref,period} (+ legado limit{kind}). */
+export function parseDocWalletQuota(body: any): DocWalletQuotaDetail {
+  const legacy = body?.limit && typeof body.limit === "object" ? body.limit : {};
+  return {
+    scope: body?.scope === "account" ? "account" : "workspace",
+    metric: String(body?.metric ?? legacy.kind ?? "documents"),
+    limit: body?.limit != null && typeof body.limit !== "object" ? Number(body.limit)
+      : legacy.limit != null ? Number(legacy.limit) : null,
+    used: Number(body?.used ?? legacy.used ?? 0),
+    workspaceRef: body?.workspace_ref ? String(body.workspace_ref) : undefined,
+    period: body?.period ? String(body.period) : undefined,
+  };
+}
+export function docWalletQuotaMessage(q: DocWalletQuotaDetail): string {
+  const label = QUOTA_METRIC_LABEL[q.metric] ?? q.metric;
+  const frac = q.limit != null ? ` (${q.used}/${q.limit} neste mes)` : "";
+  return q.scope === "account"
+    ? `Limite geral do servico de ${label} atingido${frac}. Tente novamente no proximo periodo ou fale com o suporte.`
+    : `Franquia mensal do seu plano acabou para ${label}${frac}. Aguarde o proximo mes ou faca upgrade do plano.`;
+}
+/** Dedupe idempotente de webhook: store.claim(eventId) persiste (insert com
+ *  unique) e retorna true so na 1a vez; replay retorna false e NAO reprocessa
+ *  (receiver responde 200). Se o handler falhar, release (se houver) libera
+ *  p/ o retry do emissor reprocessar. */
+export type DocWalletWebhookStore = {
+  claim: (eventId: string) => Promise<boolean>;
+  release?: (eventId: string) => Promise<void>;
+};
+export async function processDocWalletWebhookOnce(
+  eventId: string, store: DocWalletWebhookStore, handler: () => Promise<unknown>,
+): Promise<{ duplicate: boolean; result?: unknown }> {
+  if (!(await store.claim(eventId))) return { duplicate: true };
+  try { return { duplicate: false, result: await handler() }; }
+  catch (e) { await store.release?.(eventId).catch(() => {}); throw e; }
 }
 
 function assertEnabledConfigured(env: Env) {
@@ -119,9 +181,10 @@ async function serviceRequest(
   const body: any = await res.json().catch(() => ({}));
   if (res.ok) return body;
   const message = typeof body?.error === "string" ? body.error : `DocWallet respondeu ${res.status}.`;
-  if (res.status === 402 && body?.code === "service_quota")
-    throw new DocWalletHiddenError("quota_exceeded",
-      "Franquia mensal de documentos/assinaturas acabou.", { status: 402, limit: body.limit });
+  if (res.status === 402 && body?.code === "service_quota") {
+    const quota = parseDocWalletQuota(body);
+    throw new DocWalletHiddenError("quota_exceeded", docWalletQuotaMessage(quota), { status: 402, limit: body.limit, quota });
+  }
   if (res.status === 409)
     throw new DocWalletHiddenError("idempotency_conflict", message, { status: 409 });
   if (res.status === 401 || res.status === 403)
@@ -143,6 +206,10 @@ function contentFields(input: { contentText?: string; pdfBase64?: string; filena
 
 export type CreateDocumentInput = {
   externalRef: string; title: string;
+  /** Id interno da sessao (profissional/organizacao) + plano resolvido no
+   *  servidor. workspace_ref/workspace_limits sao derivados aqui, nunca
+   *  aceitos do corpo livre do browser. */
+  workspaceRef: string; planCode: DocWalletPlanCode;
   contentText?: string; pdfBase64?: string; filename?: string;
 };
 
@@ -154,7 +221,9 @@ export async function createDocWalletDocument(
   const body = await serviceRequest("/api/service/v1/documents", {
     method: "POST",
     idempotencyKey: idempotencyKey("document", input.externalRef),
-    body: { title: input.title, external_ref: input.externalRef, ...fields },
+    body: { title: input.title, external_ref: input.externalRef,
+      workspace_ref: docWalletWorkspaceRef(input.workspaceRef),
+      workspace_limits: workspaceLimitsForPlan(input.planCode), ...fields },
   }, opts);
   const d = body.document ?? {};
   return { documentId: String(d.id ?? ""), title: String(d.title ?? input.title),
@@ -164,6 +233,7 @@ export async function createDocWalletDocument(
 
 export type CreateSignatureInput = {
   externalRef: string; title: string;
+  workspaceRef: string; planCode: DocWalletPlanCode;
   contentText?: string; pdfBase64?: string; filename?: string;
   parties: Array<{ name: string; email?: string; phone?: string }>;
   signatureMode: "electronic" | "icp";
@@ -175,12 +245,16 @@ export async function createDocWalletSignature(
 ): Promise<{ signatureId: string; status: string; mode: string; source: unknown; parties: unknown[] }> {
   if (!input.parties?.length || input.parties.some((p) => !p.name?.trim()))
     throw new DocWalletHiddenError("invalid_input", "Informe ao menos uma parte com nome.");
+  if (input.signatureMode === "icp" && !input.pdfBase64)
+    throw new DocWalletHiddenError("invalid_input", "Assinatura ICP-Brasil exige o PDF original (pdf_base64); texto so vai na eletronica.");
   const fields = contentFields(input);
   const { content_text, ...rest } = fields as any;
   const body = await serviceRequest("/api/service/v1/signatures", {
     method: "POST",
     idempotencyKey: idempotencyKey("signature", input.externalRef),
     body: { title: input.title, signature_mode: input.signatureMode,
+      workspace_ref: docWalletWorkspaceRef(input.workspaceRef),
+      workspace_limits: workspaceLimitsForPlan(input.planCode),
       parties: input.parties, ...(content_text ? { content: content_text } : rest) },
   }, opts);
   const s = body.signature ?? {};
@@ -197,9 +271,17 @@ export async function getDocWalletSignature(id: string, opts: { env?: Env; fetch
   const body = await serviceRequest(`/api/service/v1/signatures/${encodeURIComponent(id)}`, { method: "GET" }, opts);
   return body.signature;
 }
-/** Uso da CONTA de servico no periodo corrente (sem filtro workspace/plano). */
-export async function getDocWalletUsage(opts: { env?: Env; fetchFn?: FetchFn } = {}) {
-  const body = await serviceRequest("/api/service/v1/usage", { method: "GET" }, opts);
+/** GET /api/service/v1/usage?workspace_ref=&period=YYYY-MM (rodada 3).
+ *  Sem workspace_ref = agregado da conta; periodo omitido = mes corrente. */
+export async function getDocWalletUsage(opts: { env?: Env; fetchFn?: FetchFn; workspaceRef?: string; period?: string } = {}) {
+  const q = new URLSearchParams();
+  if (opts.workspaceRef) q.set("workspace_ref", docWalletWorkspaceRef(opts.workspaceRef));
+  if (opts.period) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(opts.period))
+      throw new DocWalletHiddenError("invalid_input", "period deve ser YYYY-MM.");
+    q.set("period", opts.period);
+  }
+  const body = await serviceRequest(`/api/service/v1/usage${q.size ? `?${q}` : ""}`, { method: "GET" }, opts);
   return { product: body.product, originPlan: body.originPlan, period: body.period,
     usage: body.usage, quotas: body.quotas };
 }

@@ -146,8 +146,35 @@ ao cliente final sem teste ponta a ponta.
   so pos merge+deploy+staging (1 workspace piloto, teste real completo).
 
 - MyDataMed: workspace = profissional (`mydatamed:<id interno>`), plano
-  free/start/pro/clinic da tabela. ATENCAO: ainda NAO ha rota server-side
-  de criacao nesta PR (so nucleo + webhook + UI `/documentos`): resolver
-  profissional+plano da sessao (getUserFromSession/plans.ts) e ligar a
-  rota e pre-requisito p/ ativar; fallback `service_login` intacto.
-  Dedupe em `docwallet_hidden_events` (SQL atualizado, nao aplicado).
+  free/start/pro/clinic da tabela. Dedupe em `docwallet_hidden_events`
+  (SQL atualizado, nao aplicado).
+
+## Rota de criacao server-side (11/12, fecha o bloqueio da #33)
+
+- `POST /api/docwallet/documents` (guarda documento) e
+  `POST /api/docwallet/signatures` (pedido de assinatura), rotas finas
+  sobre `src/lib/docwallet-create.ts` (handler testavel) +
+  `src/lib/docwallet-session.ts` (sessao real).
+- Flag OFF (default): 503 imediato, sem sessao/banco/rede; fallback
+  `service_login` (PR #26, botao Assinar com DocWallet + bloqueio tarja
+  preta 409->ClickSign) intacto.
+- Profissional = cookie de sessao do portal (`getProfessionalFromSession`,
+  padrao de `/api/consultations`); plano =
+  `professional_commercial_subscriptions.plan_code` (fonte do
+  staff-context), sem assinatura/codigo desconhecido = `free`.
+  `workspace_ref`/`workspace_limits` derivados da sessao; campos
+  workspace/plano/limites do corpo sao ignorados (teste com corpo
+  malicioso). Sem sessao = 401.
+- Validacao: `externalRef`/`title` obrigatorios com teto, exatamente um de
+  `contentText`/`pdfBase64` (PDF com cabecalho `%PDF-`, ate 25MB),
+  `parties` 1-10 com nome/e-mail valido, ICP exige PDF (400
+  `icp_requires_pdf`, sem rede). `externalRef` prefixado com o id do
+  profissional p/ Idempotency-Key unica por workspace.
+- Erros: 402 `quota_exceeded` com `quota`+mensagem do backend, 400
+  validacao, 409 idempotencia, 503 flag/config, 502 upstream sem detalhe.
+- Testes: `node --test src/lib/docwallet-create.test.ts
+  src/lib/docwallet-service.test.ts` 16/16 (flag off, sem sessao, corpo
+  malicioso ignorado, sucesso mock documento+assinatura, quota, ICP).
+- Ativar continua exigindo: merge/deploy backend #41, chave+webhook,
+  SQL dedupe aplicado, staging 1 piloto + teste real (incl. Gabriela).
+  UI `/documentos` ainda nao chama a rota (proximo passo, pos-flag).

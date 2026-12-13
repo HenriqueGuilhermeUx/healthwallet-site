@@ -5,24 +5,26 @@
  * app DocWallet — backend docwallet-backend.onrender.com). Espelha o fluxo
  * de POST /api/prescriptions/[id]/send (ClickSign), com 3 diferenças:
  *
- *   1) O DocWallet assina CONTEÚDO EM TEXTO (contract_content), não PDF.
- *      Geramos o mesmo PDF da rota ClickSign (documento que o paciente vê),
- *      calculamos o SHA-256 dele e o embutimos no texto canônico — o texto
- *      assinado fica criptograficamente amarrado ao PDF.
+ *   1) O DocWallet assina o PDF REAL formatado da receita: geramos o mesmo
+ *      PDF da rota ClickSign (documento que o paciente vê) e enviamos os
+ *      bytes originais para POST /api/signatures/request-pdf. O backend
+ *      guarda arquivo + SHA-256; a assinatura (eletrônica ou ICP/Lacuna
+ *      PAdES) cai sobre esse documento, nunca sobre texto regenerado.
  *   2) O signatário assina no link público do DocWallet
  *      (https://docwallet.netlify.app/sign/<code>), com evidências
  *      (CPF, OTP por e-mail, desenho, geolocalização, fingerprint).
- *      NÃO há PDF carimbado de volta: a prova é o evidence JSON do
- *      DocWallet (content_hash + final_hash + eventos), guardado em
+ *      Na finalização, o PDF final (original + página de evidências) é
+ *      baixado de document-real.pdf e substitui o arquivo no bucket; a
+ *      prova completa é o evidence JSON do DocWallet (content_hash =
+ *      SHA-256 do PDF, final_hash + eventos), guardado em
  *      docwallet_signature_events e resumido em received_documents.
  *   3) CONTROLADOS NÃO PASSAM POR AQUI: receita com tarja preta ou
  *      tipo_receita de controle especial exige assinatura QUALIFICADA
  *      ICP-Brasil (Portaria 344/98 + RDC 1.000/2025 / SNCR). O ICP do
  *      DocWallet ESTÁ habilitado em produção via Lacuna (verificado ao
- *      vivo em 08/12/2026), mas o adaptador ICP regenera um PDF de texto
- *      puro — não assina o PDF enviado da receita — e não há integração
- *      SNCR (ver docs/DOCWALLET_ASSINATURA.md). Nesses casos a rota
- *      responde 409 e o médico usa o fluxo ClickSign existente.
+ *      vivo em 08/12/2026) e já assina o PDF real enviado (backend #41),
+ *      mas ainda não há integração SNCR (ver docs/DOCWALLET_ASSINATURA.md).
+ *      Nesses casos a rota responde 409 e o médico usa o fluxo ClickSign.
  *
  * Pré-condição: igual à rota ClickSign — receita do médico logado,
  * status = 'rascunho', CRM verificado, ao menos 1 item.
@@ -41,7 +43,7 @@ import { getSupabaseAdmin, getProfessionalFromSession } from '@/lib/supabase-ser
 import {
   DocwalletError,
   buildDocwalletSignUrl,
-  createDocwalletSignatureRequest,
+  createDocwalletPdfSignatureRequest,
 } from '@/lib/docwallet';
 import { renderReceitaPdf } from '@/lib/pdf';
 
@@ -85,9 +87,9 @@ type ReceitaItemRow = {
 
 /**
  * Controlado (Portaria 344/98) exige assinatura qualificada ICP-Brasil +
- * SNCR. O ICP do DocWallet está habilitado em produção, mas o adaptador
- * regenera um PDF de texto (não assina o PDF enviado) e não há SNCR —
- * por isso bloqueamos aqui e o médico usa o fluxo ClickSign.
+ * SNCR. O ICP do DocWallet está habilitado e assina o PDF real, mas sem
+ * SNCR a receita controlada não pode sair por aqui — bloqueamos e o
+ * médico usa o fluxo ClickSign.
  *
  * DECISÃO DE SEGURANÇA (fail-safe, 08/12/2026): a checagem NÃO depende
  * só de "preta"/"control", porque o catálogo não tem lista canônica de
@@ -191,50 +193,6 @@ function requiresQualifiedSignature(
   return { required: false, reason: null };
 }
 
-function buildContractText(input: {
-  receitaId: number;
-  tipo: string;
-  dataEmissao: string;
-  textoCabecalho: string | null;
-  textoRodape: string | null;
-  cid: { codigo: string; descricao: string } | null;
-  profissional: { full_name: string; professional_register: string; register_state: string; specialty: string | null };
-  paciente: { full_name: string };
-  itens: ReceitaItemRow[];
-  pdfSha256: string;
-}): string {
-  const lines: string[] = [];
-  lines.push(`RECEITA DIGITAL — MyDataMed / Health Wallet`);
-  lines.push(`Receita nº ${input.receitaId} — tipo: ${input.tipo} — emissão: ${input.dataEmissao}`);
-  lines.push('');
-  lines.push(`MÉDICO: ${input.profissional.full_name} — CRM/${input.profissional.register_state} ${input.profissional.professional_register}${input.profissional.specialty ? ` — ${input.profissional.specialty}` : ''}`);
-  lines.push(`PACIENTE: ${input.paciente.full_name}`);
-  if (input.cid) lines.push(`CID: ${input.cid.codigo} — ${input.cid.descricao}`);
-  if (input.textoCabecalho) lines.push('', input.textoCabecalho);
-  lines.push('', 'MEDICAMENTOS:');
-  input.itens.forEach((it, idx) => {
-    const med = it.medicamento;
-    const nome = med?.nome_comercial || 'Medicamento';
-    const principio = med?.principio_ativo?.nome ? ` (${med.principio_ativo.nome})` : '';
-    const conc = med?.concentracao ? ` ${med.concentracao}` : '';
-    const forma = med?.forma_farmaceutica?.descricao ? ` — ${med.forma_farmaceutica.descricao}` : '';
-    lines.push(`${idx + 1}. ${nome}${principio}${conc}${forma}`);
-    lines.push(`   Posologia: ${it.posologia}`);
-    if (it.quantidade) lines.push(`   Quantidade: ${it.quantidade}`);
-    if (it.duracao_dias) lines.push(`   Duração: ${it.duracao_dias} dias`);
-    if (it.via_administracao) lines.push(`   Via: ${it.via_administracao}`);
-    if (it.observacoes) lines.push(`   Obs.: ${it.observacoes}`);
-  });
-  if (input.textoRodape) lines.push('', input.textoRodape);
-  lines.push('');
-  lines.push(`PDF DA RECEITA (SHA-256): ${input.pdfSha256}`);
-  lines.push(
-    'Este texto é a representação canônica da receita em PDF identificada pelo hash acima. ' +
-      'A assinatura eletrônica DocWallet aplica-se a este texto e ao PDF correspondente.',
-  );
-  return lines.join('\n');
-}
-
 async function logEvent(
   admin: ReturnType<typeof getSupabaseAdmin>,
   row: { receita_id: number; request_id: string | null; event_type: string; payload: Record<string, unknown> },
@@ -322,8 +280,8 @@ export async function POST(
         {
           error:
             `Receita com medicamento controlado (${controlled.reason}) exige assinatura qualificada ` +
-            'ICP-Brasil (Portaria 344/98 + SNCR). O ICP do DocWallet está habilitado, mas o adaptador ' +
-            'regenera um PDF de texto e não há integração SNCR — use o fluxo ClickSign para esta receita.',
+            'ICP-Brasil (Portaria 344/98 + SNCR). O ICP do DocWallet já assina o PDF real, mas ainda ' +
+            'não há integração SNCR — use o fluxo ClickSign para esta receita.',
           code: 'requires_qualified_signature',
           useClicksign: true,
         },
@@ -353,7 +311,7 @@ export async function POST(
       );
     }
 
-    // 4) Gerar o PDF (mesmo da rota ClickSign) e o hash que amarra texto ↔ PDF
+    // 4) Gerar o PDF formatado (mesmo da rota ClickSign) — é ele que será assinado
     const itensNormalizados = (receita.receita_itens as unknown as ReceitaItemRow[])
       .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
       .map((it) => ({
@@ -394,30 +352,15 @@ export async function POST(
     });
     const pdfSha256 = crypto.createHash('sha256').update(pdfBuffer).digest('hex');
 
-    // 5) Criar o request no DocWallet (parte signatária = o médico)
+    // 5) Criar o request no DocWallet com o PDF REAL (parte signatária = o médico).
+    //    O backend guarda os bytes originais + SHA-256; content_hash do
+    //    pedido é o hash do arquivo. Nada de texto regenerado.
     let dwRequest;
     try {
-      dwRequest = await createDocwalletSignatureRequest({
+      dwRequest = await createDocwalletPdfSignatureRequest({
         title: `Receita #${receita.id} — Dr(a). ${professional.full_name}`,
-        contractContent: buildContractText({
-          receitaId: receita.id,
-          tipo: receita.tipo,
-          dataEmissao: receita.data_emissao,
-          textoCabecalho: receita.texto_cabecalho,
-          textoRodape: receita.texto_rodape,
-          cid: receita.cid_principal
-            ? { codigo: (receita.cid_principal as unknown as { codigo: string }).codigo, descricao: (receita.cid_principal as unknown as { descricao: string }).descricao }
-            : null,
-          profissional: {
-            full_name: professional.full_name,
-            professional_register: professional.professional_register,
-            register_state: professional.register_state,
-            specialty: professional.specialty,
-          },
-          paciente,
-          itens,
-          pdfSha256,
-        }),
+        pdf: pdfBuffer,
+        filename: `receita_${receita.id}.pdf`,
         parties: [{ name: professional.full_name, email: medicoEmail }],
       });
     } catch (err) {
@@ -429,6 +372,13 @@ export async function POST(
         );
       }
       throw err;
+    }
+    if (dwRequest.source?.sha256 && dwRequest.source.sha256 !== pdfSha256) {
+      console.error('[send-docwallet] hash do PDF divergiu no DocWallet', dwRequest.source.sha256, pdfSha256);
+      return NextResponse.json(
+        { error: 'DocWallet registrou um PDF diferente do gerado; assinatura bloqueada.', code: 'docwallet_pdf_mismatch' },
+        { status: 502 },
+      );
     }
 
     const party = dwRequest.parties?.[0];
@@ -485,6 +435,7 @@ export async function POST(
         title: dwRequest.title,
         content_hash: dwRequest.content_hash,
         pdf_sha256: pdfSha256,
+        source_kind: dwRequest.source?.kind || 'uploaded_pdf',
         party_id: party.id,
         medico_id: professional.id,
       },

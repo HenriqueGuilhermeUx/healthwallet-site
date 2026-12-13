@@ -5,8 +5,10 @@
  * DocWallet marca o request como 'completed', finaliza igual ao webhook
  * ClickSign (upload_done):
  *   1) Busca o evidence no DocWallet (hashes + trilha de evidências)
- *   2) Marca a receita como 'assinada' (pdf_final_path = PDF guardado no
- *      envio; pdf_assinado_url com validade de 7 dias)
+ *   2) Baixa o PDF final real do DocWallet (original + página de
+ *      evidências, document-real.pdf) e substitui o arquivo no bucket;
+ *      marca a receita como 'assinada' (pdf_assinado_url validade 7 dias).
+ *      Se o download falhar, mantém o PDF original guardado no envio.
  *   3) Insere em `received_documents` (app do paciente) com
  *      digital_signature.provider='DocWallet' — sem CPF/IP/geolocalização
  *      (esses ficam só na auditoria server-side)
@@ -28,6 +30,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAdmin, getProfessionalFromSession } from '@/lib/supabase-server';
 import {
   DocwalletError,
+  downloadDocwalletRealSignedPdf,
   getDocwalletSignatureEvidence,
   getDocwalletSignatureRequest,
 } from '@/lib/docwallet';
@@ -65,6 +68,23 @@ async function finalizeSigned(
     || new Date().toISOString();
 
   const pdfPath = receita.docwallet_pdf_path || `${receita.paciente_id}/receita_${receita.id}.pdf`;
+
+  // PDF final assinado sobre o documento real: original + evidências.
+  // Falha aqui não derruba a finalização — o original já está no bucket
+  // e o evidence JSON continua sendo a prova completa.
+  let finalPdfFromDocwallet = false;
+  try {
+    const finalPdf = await downloadDocwalletRealSignedPdf(receita.docwallet_request_id);
+    if (finalPdf && finalPdf.length > 0) {
+      const { error: finalUploadErr } = await admin.storage
+        .from('prescriptions')
+        .upload(pdfPath, finalPdf, { contentType: 'application/pdf', upsert: true });
+      if (finalUploadErr) throw finalUploadErr;
+      finalPdfFromDocwallet = true;
+    }
+  } catch (e) {
+    console.error('[docwallet-status] PDF final real não baixado; mantendo original', e);
+  }
 
   const { data: signedUrlData } = await admin.storage
     .from('prescriptions')
@@ -162,6 +182,7 @@ async function finalizeSigned(
       content_hash: req.content_hash_sha256,
       final_hash: req.final_hash_sha256,
       signed_at: signedAt,
+      final_pdf_from_docwallet: finalPdfFromDocwallet,
       // A evidência COMPLETA (CPF/IP/geo/fingerprint) fica no DocWallet;
       // aqui guardamos só o resumo. O evidence pode ser reconsultado
       // pelo request_id enquanto o backend DocWallet o retiver.

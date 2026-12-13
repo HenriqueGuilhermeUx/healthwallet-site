@@ -330,7 +330,13 @@ function ReceitaDocument({ receita }: { receita: ReceitaForPdf }) {
 export async function renderReceitaPdf(receita: ReceitaForPdf): Promise<Buffer> {
   // O TS do projeto usa jsx: "react-jsx" — este arquivo .tsx é o único que precisa
   // do pragma React.createElement implícito via jsx-runtime.
-  const buffer = await renderToBuffer(<ReceitaDocument receita={receita} />);
+  // renderToBuffer exige <Document> na raiz: <Page> solto quebra no layout
+  // do @react-pdf/renderer com "Cannot read properties of undefined (reading 'height')".
+  const buffer = await renderToBuffer(
+    <Document>
+      <ReceitaDocument receita={receita} />
+    </Document>,
+  );
   return buffer;
 }
 
@@ -482,11 +488,13 @@ export async function renderPedidoExamePdf(args: {
   medico: { full_name: string; professional_register: string; register_state: string; professional_type: string; specialty: string | null };
 }): Promise<Buffer> {
   return renderToBuffer(
-    <PedidoExameDocument
-      pedido={args.pedido}
-      itens={args.itens}
-      paciente={args.paciente}
-      medico={args.medico}
-    />,
+    <Document>
+      <PedidoExameDocument
+        pedido={args.pedido}
+        itens={args.itens}
+        paciente={args.paciente}
+        medico={args.medico}
+      />
+    </Document>,
   );
 }

@@ -13,11 +13,13 @@
  *
  * A assinatura DocWallet é ELETRÔNICA com trilha de evidências (CPF, OTP por
  * e-mail, desenho, geolocalização, device fingerprint, IP). NÃO é qualificada
- * ICP-Brasil salvo quando o provider ICP estiver habilitado — e hoje, no
- * backend, ICP_SIGNATURE_ENABLED=false e o provider está como
- * "pending_provider" (ver .env.example do docwallet-backend). Por isso
- * receitas de controlados (Portaria 344/98) continuam no ClickSign: ver
- * send-docwallet/route.ts (bloqueio de tarja preta) e docs/DOCWALLET_ASSINATURA.md.
+ * ICP-Brasil salvo quando o provider ICP estiver habilitado. O ICP via
+ * Lacuna está habilitado em produção e, desde o backend #41, assina os
+ * bytes ORIGINAIS do PDF enviado (PAdES) quando o pedido nasce em
+ * /api/signatures/request-pdf — o texto regenerado só existe no fluxo
+ * antigo /api/signatures/request (fallback explícito text_fallback).
+ * Receitas de controlados (Portaria 344/98) continuam no ClickSign por
+ * falta de integração SNCR: ver send-docwallet/route.ts.
  *
  * Autenticação — dois modos (DOCWALLET_AUTH_MODE):
  *   service_login (padrão, funciona hoje): conta de serviço DocWallet; o
@@ -336,4 +338,86 @@ export async function cancelDocwalletSignatureRequest(requestId: string): Promis
     {},
   );
   return data.request;
+}
+
+/**
+ * Cria pedido de assinatura sobre o PDF REAL formatado (bytes originais).
+ *
+ * O backend guarda o arquivo + SHA-256 (dw_signature_source_documents) e:
+ *  - eletrônica: o aceite vale sobre o hash do PDF; o final é o original
+ *    + página de evidências (document-real.pdf);
+ *  - ICP-Brasil/Lacuna: a sessão PAdES assina esses bytes, nunca um PDF
+ *    de texto regenerado; se o arquivo sumir/hash divergir, falha.
+ * É o caminho da receita: o documento assinado é o mesmo PDF que o
+ * paciente vê (renderReceitaPdf), não uma representação em texto.
+ */
+export async function createDocwalletPdfSignatureRequest(input: {
+  title: string;
+  pdf: Buffer | Uint8Array;
+  filename: string;
+  parties: DocwalletPartyInput[];
+}): Promise<DocwalletSignatureRequest & { source?: { kind: string; filename: string; sha256: string; sizeBytes: number } }> {
+  if (!input.pdf || input.pdf.length === 0) throw new Error('PDF da receita é obrigatório.');
+  const head = Buffer.from(input.pdf.subarray(0, 1024)).toString('latin1').trimStart();
+  if (!head.startsWith('%PDF-')) throw new Error('Arquivo da receita não é um PDF válido.');
+  if (!input.parties || input.parties.length < 1) throw new Error('Informe ao menos uma parte.');
+
+  const { apiUrl, timeoutMs } = getConfig();
+  const doCall = async (token: string): Promise<Response> => {
+    const form = new FormData();
+    form.set('title', input.title);
+    form.set('parties', JSON.stringify(input.parties));
+    form.set('file', new Blob([Buffer.from(input.pdf)], { type: 'application/pdf' }), input.filename);
+    return fetchWithTimeout(`${apiUrl}/api/signatures/request-pdf`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    }, timeoutMs);
+  };
+
+  let token = await getSessionToken();
+  let res = await doCall(token);
+  if (res.status === 401) {
+    token = await getSessionToken(true);
+    res = await doCall(token);
+  }
+  const data = await parseBody(res) as { request?: DocwalletSignatureRequest & { source?: { kind: string; filename: string; sha256: string; sizeBytes: number } }; error?: string; success?: boolean } | null;
+  if (!res.ok || !data?.request) {
+    throw new DocwalletError(
+      `DocWallet POST /api/signatures/request-pdf falhou (${res.status}): ${data?.error || 'erro'}`,
+      res.status,
+      data,
+    );
+  }
+  return data.request;
+}
+
+/**
+ * PDF final do pedido criado a partir de PDF real: original intacto +
+ * página de evidências (fluxo eletrônico). Devolve null quando o pedido
+ * não tem PDF original (fluxo de texto antigo) ou ainda não concluiu.
+ */
+export async function downloadDocwalletRealSignedPdf(requestId: string): Promise<Buffer | null> {
+  const { apiUrl, timeoutMs } = getConfig();
+  const doCall = async (token: string): Promise<Response> => fetchWithTimeout(
+    `${apiUrl}/api/signatures/${encodeURIComponent(requestId)}/document-real.pdf`,
+    { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
+    timeoutMs,
+  );
+  let token = await getSessionToken();
+  let res = await doCall(token);
+  if (res.status === 401) {
+    token = await getSessionToken(true);
+    res = await doCall(token);
+  }
+  if (res.status === 404 || res.status === 409) return null;
+  if (!res.ok) {
+    const data = await parseBody(res);
+    throw new DocwalletError(
+      `DocWallet GET document-real.pdf falhou (${res.status}): ${(data as { error?: string } | null)?.error || 'erro'}`,
+      res.status,
+      data,
+    );
+  }
+  return Buffer.from(await res.arrayBuffer());
 }

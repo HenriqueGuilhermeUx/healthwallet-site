@@ -14,6 +14,9 @@ interface Professional {
   register_state: string | null
   professional_type: string
   specialty: string | null
+  crm_verified_at?: string | null
+  crm_check_due_at?: string | null
+  crm_verification_source?: string | null
   verification_status?: 'self_declared' | 'pending' | 'verified' | 'rejected' | 'suspended'
   allowed_capabilities?: string[] | any
   blocked_capabilities?: string[] | any

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import MayaCard from '@/components/MayaCard'
+import CrmValidationCard from '@/components/CrmValidationCard'
 import {
   ArrowRight,
   Brain,
@@ -118,6 +119,8 @@ export default function ConsultorioPage() {
           </div>
         </div>
       </section>
+
+      <CrmValidationCard />
 
       <section className="grid md:grid-cols-3 lg:grid-cols-6 gap-3">
         <Stat label="Atendimentos" value={stats.visits} loading={loading} />

@@ -7,7 +7,7 @@
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 let _admin: SupabaseClient | null = null;
 
@@ -26,11 +26,28 @@ export function getSupabaseAdmin(): SupabaseClient {
 }
 
 /**
- * Recupera o usuário logado a partir do cookie de sessão do Supabase.
- * Retorna null se não houver sessão válida.
+ * Recupera o usuário logado da requisição.
+ *
+ * Caminho principal: header `Authorization: Bearer <access_token>` — o front
+ * guarda a sessão em localStorage (supabase-js puro, sem cookie) e anexa o
+ * token em toda chamada à API própria (ver src/lib/api.ts). O token é sempre
+ * validado no Supabase Auth; token inválido/expirado retorna null (401).
+ *
+ * Fallback: cookie de sessão `sb-<ref>-auth-token`, caso um dia o front
+ * migre para @supabase/ssr. Sem header e sem cookie, retorna null.
  */
 export async function getUserFromSession(): Promise<{ id: string; email: string | null } | null> {
   try {
+    const authHeader = (await headers()).get('authorization');
+    if (authHeader) {
+      const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+      if (!match) return null;
+      const admin = getSupabaseAdmin();
+      const { data, error } = await admin.auth.getUser(match[1].trim());
+      if (error || !data.user) return null;
+      return { id: data.user.id, email: data.user.email ?? null };
+    }
+
     const cookieStore = await cookies();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
@@ -55,7 +72,12 @@ export async function getUserFromSession(): Promise<{ id: string; email: string 
     const ordered: Array<{ name: string; value: string }> = [...numbered, ...(main ? [main] : [])];
     const joined = ordered.map((c) => c.value).join('');
 
-    const parsed = JSON.parse(joined) as { access_token?: string };
+    // @supabase/ssr grava o cookie com prefixo "base64-"; o formato antigo
+    // era o JSON puro. Aceita os dois.
+    const raw = joined.startsWith('base64-')
+      ? Buffer.from(joined.slice('base64-'.length), 'base64').toString('utf-8')
+      : joined;
+    const parsed = JSON.parse(raw) as { access_token?: string };
     if (!parsed.access_token) return null;
 
     const admin = getSupabaseAdmin();

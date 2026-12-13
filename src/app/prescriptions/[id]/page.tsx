@@ -88,7 +88,7 @@ export default function PrescriptionDetailPage() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Erro'
       if (msg.includes('CRM não validado')) {
-        toast.error('Valide seu CRM antes de enviar. Vá em Configurações.', { duration: 5000 })
+        toast.error('Valide seu CRM antes de enviar: Consultório > Validar meu CRM.', { duration: 5000 })
       } else {
         toast.error(msg)
       }

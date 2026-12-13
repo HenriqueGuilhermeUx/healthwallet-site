@@ -66,6 +66,20 @@ export type Receita = {
   itens?: ReceitaItem[];
 };
 
+export type CrmValidationResult = {
+  ok: boolean;
+  status: number;
+  code?: string;
+  active?: boolean;
+  situation?: string | null;
+  fullName?: string | null;
+  specialty?: string | null;
+  verifiedAt?: string | null;
+  nextCheckAt?: string | null;
+  source?: string | null;
+  error?: string;
+};
+
 async function http<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
@@ -142,17 +156,31 @@ export const api = {
     docwalletStatus?: string; signedAt?: string | null;
   }> =>
     http(`/api/prescriptions/${id}/docwallet-status`, { method: 'POST' }),
-  validateCrm: (): Promise<{
-    ok: boolean;
-    active?: boolean;
-    situation?: string | null;
-    fullName?: string | null;
-    specialty?: string | null;
-    verifiedAt?: string | null;
-    nextCheckAt?: string | null;
-    error?: string;
-  }> =>
-    http('/api/crm/validate', { method: 'POST', body: JSON.stringify({}) }),
+  // Não lança nas falhas esperadas (503 sem chave CFM, CRM não encontrado,
+  // inativo, nome divergente): devolve o corpo estruturado com `code` e
+  // `status` para a UI mostrar o estado certo sem fingir que validou.
+  validateCrm: async (): Promise<CrmValidationResult> => {
+    const res = await fetch('/api/crm/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({}),
+    });
+    const data = await res.json().catch(() => ({}));
+    return {
+      ok: Boolean(data?.ok),
+      status: res.status,
+      code: data?.code,
+      active: data?.active,
+      situation: data?.situation ?? null,
+      fullName: data?.fullName ?? null,
+      specialty: data?.specialty ?? null,
+      verifiedAt: data?.verifiedAt ?? null,
+      nextCheckAt: data?.nextCheckAt ?? null,
+      source: data?.source ?? null,
+      error: data?.error,
+    };
+  },
 };
 
 // ===== Prontuário Eletrônico =====

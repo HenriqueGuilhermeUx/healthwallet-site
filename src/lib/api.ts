@@ -2,6 +2,8 @@
  * API client (browser) — wrappers tipados pros endpoints do médico
  */
 
+import { supabase } from './supabase';
+
 export type Medicamento = {
   id: number;
   registro_ms: string;
@@ -80,11 +82,26 @@ export type CrmValidationResult = {
   error?: string;
 };
 
+// A sessão do Supabase vive em localStorage (supabase-js puro, sem cookie),
+// então o access_token precisa ir no header Authorization para as rotas
+// /api/* reconhecerem o profissional logado. Sem sessão, nenhum header é
+// enviado e a rota responde 401 como antes.
+async function authHeaders(): Promise<Record<string, string>> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function http<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
+      ...(await authHeaders()),
       ...(init?.headers || {}),
     },
     credentials: 'include',
@@ -162,7 +179,7 @@ export const api = {
   validateCrm: async (): Promise<CrmValidationResult> => {
     const res = await fetch('/api/crm/validate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
       credentials: 'include',
       body: JSON.stringify({}),
     });

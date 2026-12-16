@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ans:mensagemTISS xmlns:ans="http://www.ans.gov.br/padroes/tiss/schemas">
+  <ans:cabecalho>
+    <ans:origem><ans:registroANS>999999</ans:registroANS></ans:origem>
+  </ans:cabecalho>
+  <ans:operadoraParaPrestador>
+    <ans:demonstrativosRetorno>
+      <ans:demonstrativoAnaliseConta>
+        <ans:relacaoGuias>
+          <ans:guiaAnalise>
+            <ans:numeroGuiaPrestador>G1001</ans:numeroGuiaPrestador>
+            <ans:valorApresentado>180.00</ans:valorApresentado>
+            <ans:valorProcessado>180.00</ans:valorProcessado>
+            <ans:valorLiberado>180.00</ans:valorLiberado>
+            <ans:valorGlosa>0.00</ans:valorGlosa>
+          </ans:guiaAnalise>
+          <ans:guiaAnalise>
+            <ans:numeroGuiaPrestador>G1002</ans:numeroGuiaPrestador>
+            <ans:valorApresentado>650.00</ans:valorApresentado>
+            <ans:valorProcessado>650.00</ans:valorProcessado>
+            <ans:valorLiberado>0.00</ans:valorLiberado>
+            <ans:valorGlosa>650.00</ans:valorGlosa>
+            <ans:relacaoGlosaGuia>
+              <ans:glosaGuia>
+                <ans:tipoGlosa>2</ans:tipoGlosa>
+                <ans:codigoGlosa>1402</ans:codigoGlosa>
+                <ans:descricaoGlosa>Procedimento sem autorizacao previa</ans:descricaoGlosa>
+                <ans:valorGlosa>650.00</ans:valorGlosa>
+              </ans:glosaGuia>
+            </ans:relacaoGlosaGuia>
+          </ans:guiaAnalise>
+          <ans:guiaAnalise>
+            <ans:numeroGuiaPrestador>G1003</ans:numeroGuiaPrestador>
+            <ans:valorApresentado>150.00</ans:valorApresentado>
+            <ans:valorLiberado>120.00</ans:valorLiberado>
+            <ans:valorGlosa>30.00</ans:valorGlosa>
+            <ans:relacaoGlosaGuia>
+              <ans:glosaGuia>
+                <ans:codigoGlosa>3001</ans:codigoGlosa>
+                <ans:descricaoGlosa>Valor divergente da tabela contratada</ans:descricaoGlosa>
+                <ans:valorGlosa>30.00</ans:valorGlosa>
+              </ans:glosaGuia>
+            </ans:relacaoGlosaGuia>
+          </ans:guiaAnalise>
+        </ans:relacaoGuias>
+      </ans:demonstrativoAnaliseConta>
+    </ans:demonstrativosRetorno>
+  </ans:operadoraParaPrestador>
+</ans:mensagemTISS>

@@ -104,6 +104,7 @@ export function Header() {
                   <MenuLink href="/minha-pagina" icon={Globe2} label="Minha página" />
                   <MenuLink href="/midia" icon={Image} label="Mídia" />
                   <MenuLink href="/backoffice" icon={WalletCards} label="Backoffice" />
+                  <MenuLink href="/glosa" icon={FileSearch} label="Recuperação de receita" />
                   <MenuLink href="/modo" icon={Sparkles} label="MODO" />
                   <MenuLink href="/recepcao-autoatendimento" icon={MonitorSmartphone} label="Recepção" />
                   <MenuLink href="/entrada-paciente" icon={ClipboardCheck} label="Entrada de paciente" />

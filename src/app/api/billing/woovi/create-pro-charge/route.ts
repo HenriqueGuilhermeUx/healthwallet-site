@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'crypto'
 import { PLANS, formatPlanPrice, isPaidPlanCode, type PaidPlanCode } from '@/lib/plans'
+import { normalizeWooviApiBaseUrl } from '@/lib/woovi'
 
 
 function getSupabaseAdmin() {
@@ -28,7 +29,9 @@ function onlyDigits(value: string) {
 
 function getWooviConfig() {
   const apiKey = process.env.WOOVI_API_KEY || process.env.OPENPIX_APP_ID
-  const baseUrl = (process.env.WOOVI_API_BASE_URL || 'https://api.woovi.com/api/v1').replace(/\/$/, '')
+  // Normaliza env antiga (dominio openpix / caminho /api/openpix/v1) na
+  // leitura; sandbox configurado e preservado. Default: /api/v1.
+  const baseUrl = normalizeWooviApiBaseUrl(process.env.WOOVI_API_BASE_URL)
 
   if (!apiKey) {
     throw new Error('WOOVI_API_KEY não configurada no Netlify')

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { normalizeWooviChargeUrl } from '@/lib/woovi'
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -66,7 +67,11 @@ export async function POST(req: NextRequest) {
     if (Number(entry.amount_cents || 0) <= 0) return NextResponse.json({ error: 'Valor inválido para cobrança.' }, { status: 400 })
 
     const appId = process.env.MYDATAMED_PIX_APP_ID || process.env.WOOVI_APP_ID || process.env.OPENPIX_APP_ID
-    const endpoint = process.env.MYDATAMED_PIX_CHARGE_URL || process.env.WOOVI_CHARGE_URL || 'https://api.woovi.com/api/openpix/v1/charge'
+    // Normaliza env antiga (dominio openpix / caminho /api/openpix/v1) na
+    // leitura; sandbox configurado e preservado. Default: /api/v1/charge.
+    const endpoint = normalizeWooviChargeUrl(
+      process.env.MYDATAMED_PIX_CHARGE_URL || process.env.WOOVI_CHARGE_URL,
+    )
     if (!appId) return NextResponse.json({ error: 'Configure MYDATAMED_PIX_APP_ID no ambiente do servidor.' }, { status: 500 })
 
     const correlationID = `mydatamed-${financialEntryId}-${Date.now()}`

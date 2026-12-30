@@ -34,10 +34,13 @@ import {
 // - Busca de horário na web continua pelo gateway Staff (PR #29), com o
 //   fluxo de consentimento: sem consentimento o gateway responde
 //   needs_confirmation e a UI pede o "Confirmar e pesquisar".
-// - Chat: POST /api/staff/assistant. A função mydatamed-assistant ainda não
-//   existe no smart-bot-staff — sem env configurada a rota responde 503
-//   assistant_not_configured e o card responde em modo local (contexto da
-//   /api/staff/context + base de conhecimento curada, sem dado novo).
+// - Chat: POST /api/staff/assistant → função mydatamed-assistant no
+//   smart-bot-staff. Se a assistente não estiver configurada (503
+//   assistant_not_configured) ou estiver indisponível (502
+//   assistant_unavailable), o card responde em modo local (contexto da
+//   /api/staff/context + base de conhecimento curada, sem dado novo) E
+//   mostra um aviso visível dizendo isso — nunca falha silenciosa: o
+//   profissional precisa distinguir "Maya conversacional" de "modo local".
 // - Briefing do dia: ao abrir o /consultorio, 1x, itens só-leitura (padrão
 //   getAttentionFeed da Nexa), máx. 12, sem conteúdo sensível.
 // - Nível 1: a Maya prepara rascunhos (tarefa CRM, resposta padrão do
@@ -68,6 +71,15 @@ const ERROR_LABELS: Record<string, string> = {
   memory_opt_in_required: 'Ative a memória da Maya antes de salvar.',
   delegate_unavailable: 'Não consegui executar essa ação agora — tente de novo.',
   weekly_review_unavailable: 'Não consegui gerar a revisão da semana agora.',
+}
+
+// Aviso honesto quando o chat cai para o modo local. Sem isto, um erro da
+// assistente (chave, header, upstream) parecia uma resposta normal da Maya.
+const LOCAL_FALLBACK_NOTICES: Record<string, string> = {
+  assistant_not_configured:
+    'Assistente conversacional ainda não ligada — respondi em modo local, só com a agenda, o CRM e a base do portal.',
+  assistant_unavailable:
+    'Maya conversacional indisponível no momento — respondi em modo local, só com a agenda, o CRM e a base do portal. Tente de novo em instantes.',
 }
 
 const TASK_TYPE_OPTIONS = [
@@ -140,6 +152,7 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
   const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [briefingItems, setBriefingItems] = useState<BriefingItem[]>([])
   const [briefingLoading, setBriefingLoading] = useState(!compact && briefing)
   const [briefingHidden, setBriefingHidden] = useState(false)
@@ -352,6 +365,7 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
     const message = input.trim()
     if (loading || !message) return
     setError('')
+    setNotice('')
     setInput('')
     setMessages((prev) => [...prev, { role: 'user', text: message }])
     setLoading(true)
@@ -363,7 +377,7 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
         return
       }
 
-      // Chat: assistente do Staff; sem ela, modo local.
+      // Chat: assistente do Staff; sem ela, modo local COM aviso visível.
       const { res, payload } = await authedFetch('/api/staff/assistant', {
         method: 'POST',
         body: JSON.stringify({ message, context }),
@@ -381,6 +395,12 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
         setError(ERROR_LABELS.context_unavailable)
         return
       }
+      // Falha da assistente nunca é silenciosa: o modo local responde,
+      // mas o aviso fica visível acima da conversa.
+      setNotice(
+        LOCAL_FALLBACK_NOTICES[String(payload?.error)] ||
+          'Assistente conversacional indisponível — respondi em modo local.',
+      )
       const local = answerLocally(message, ctx)
       setMessages((prev) => [...prev, { role: 'maya', text: local.text, draft: local.draft, links: local.links }])
     } catch (err) {
@@ -697,6 +717,10 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
 
         {error ? (
           <p className="rounded-xl bg-red-50 border border-red-100 text-red-700 text-sm px-3 py-2">{error}</p>
+        ) : null}
+
+        {notice ? (
+          <p role="status" className="rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-3 py-2">{notice}</p>
         ) : null}
 
         {!compact ? (

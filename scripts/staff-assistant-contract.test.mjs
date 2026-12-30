@@ -32,6 +32,7 @@ import path from 'node:path'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ROUTE_SRC = readFileSync(path.join(ROOT, 'src/app/api/staff/assistant/route.ts'), 'utf8')
 const CONTEXT_SRC = readFileSync(path.join(ROOT, 'src/lib/staff-context.ts'), 'utf8')
+const MAYA_CARD_SRC = readFileSync(path.join(ROOT, 'src/components/MayaCard.tsx'), 'utf8')
 
 const TEST_KEY = 'test-service-key'
 const TEST_USER_ID = '00000000-0000-4000-8000-000000000001'
@@ -184,4 +185,20 @@ test('contrato Staff: context.professional.id divergente do header dá 403', asy
   } finally {
     server.close()
   }
+})
+
+
+test('UI: erro da assistente cai para modo local COM aviso visível (nunca silencioso)', () => {
+  // Os dois códigos que disparam o fallback precisam de aviso próprio.
+  assert.match(MAYA_CARD_SRC, /LOCAL_FALLBACK_NOTICES/)
+  assert.match(MAYA_CARD_SRC, /assistant_not_configured:\s*\n?\s*'Assistente conversacional ainda não ligada — respondi em modo local/)
+  assert.match(MAYA_CARD_SRC, /assistant_unavailable:\s*\n?\s*'Maya conversacional indisponível no momento — respondi em modo local/)
+  // O aviso é setado no caminho do fallback, antes da resposta local.
+  const noticeAt = MAYA_CARD_SRC.indexOf('setNotice(\n        LOCAL_FALLBACK_NOTICES')
+  const localAt = MAYA_CARD_SRC.indexOf('const local = answerLocally(message, ctx)')
+  assert.ok(noticeAt > -1, 'MayaCard deve chamar setNotice(LOCAL_FALLBACK_NOTICES...) no fallback')
+  assert.ok(localAt > noticeAt, 'o aviso deve ser setado antes de answerLocally')
+  // E o aviso é renderizado na UI (não só guardado em estado).
+  assert.match(MAYA_CARD_SRC, /\{notice \? \(/)
+  assert.match(MAYA_CARD_SRC, /role="status"[^>]*>\{notice\}/)
 })

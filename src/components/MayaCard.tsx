@@ -57,6 +57,8 @@ const ERROR_LABELS: Record<string, string> = {
   staff_capability_unavailable: 'Maya indisponível no momento — tente de novo.',
   assistant_not_configured: 'Assistente conversacional ainda não ligada.',
   assistant_unavailable: 'Maya indisponível no momento — tente de novo.',
+  assistant_daily_limit_reached: 'Você atingiu o limite diário de mensagens da Maya. Tente novamente amanhã.',
+  assistant_usage_store_unavailable: 'Maya temporariamente indisponível — tente novamente em instantes.',
   context_unavailable: 'Não consegui ler o contexto do consultório agora.',
   title_required: 'Informe o título da tarefa.',
   task_create_failed: 'Não consegui criar a tarefa — tente de novo.',
@@ -80,6 +82,8 @@ const LOCAL_FALLBACK_NOTICES: Record<string, string> = {
     'Assistente conversacional ainda não ligada — respondi em modo local, só com a agenda, o CRM e a base do portal.',
   assistant_unavailable:
     'Maya conversacional indisponível no momento — respondi em modo local, só com a agenda, o CRM e a base do portal. Tente de novo em instantes.',
+  assistant_daily_limit_reached:
+    'Você atingiu o limite diário de mensagens da Maya — respondi em modo local, só com a agenda, o CRM e a base do portal. O limite renova amanhã.',
 }
 
 const TASK_TYPE_OPTIONS = [
@@ -386,7 +390,11 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
         setMessages((prev) => [...prev, { role: 'maya', text: String(payload?.response || '') }])
         return
       }
-      if (payload?.error !== 'assistant_not_configured' && payload?.error !== 'assistant_unavailable') {
+      if (
+        payload?.error !== 'assistant_not_configured' &&
+        payload?.error !== 'assistant_unavailable' &&
+        payload?.error !== 'assistant_daily_limit_reached'
+      ) {
         setError(ERROR_LABELS[String(payload?.error)] || 'Não foi possível consultar a Maya.')
         return
       }
@@ -398,8 +406,13 @@ export default function MayaCard({ compact = false, briefing = true }: { compact
       // Falha da assistente nunca é silenciosa: o modo local responde,
       // mas o aviso fica visível acima da conversa.
       setNotice(
-        LOCAL_FALLBACK_NOTICES[String(payload?.error)] ||
-          'Assistente conversacional indisponível — respondi em modo local.',
+        // No teto diário, a mensagem do Staff diz o escopo (usuário/produto).
+        payload?.error === 'assistant_daily_limit_reached' &&
+          typeof payload?.message === 'string' &&
+          payload.message
+          ? `${payload.message} Respondi em modo local, só com a agenda, o CRM e a base do portal.`
+          : LOCAL_FALLBACK_NOTICES[String(payload?.error)] ||
+              'Assistente conversacional indisponível — respondi em modo local.',
       )
       const local = answerLocally(message, ctx)
       setMessages((prev) => [...prev, { role: 'maya', text: local.text, draft: local.draft, links: local.links }])

@@ -194,11 +194,31 @@ test('UI: erro da assistente cai para modo local COM aviso visível (nunca silen
   assert.match(MAYA_CARD_SRC, /assistant_not_configured:\s*\n?\s*'Assistente conversacional ainda não ligada — respondi em modo local/)
   assert.match(MAYA_CARD_SRC, /assistant_unavailable:\s*\n?\s*'Maya conversacional indisponível no momento — respondi em modo local/)
   // O aviso é setado no caminho do fallback, antes da resposta local.
-  const noticeAt = MAYA_CARD_SRC.indexOf('setNotice(\n        LOCAL_FALLBACK_NOTICES')
+  const noticeAt = MAYA_CARD_SRC.indexOf('setNotice(\n')
+  assert.ok(
+    MAYA_CARD_SRC.slice(noticeAt, noticeAt + 600).includes('LOCAL_FALLBACK_NOTICES'),
+    'o setNotice do fallback deve usar LOCAL_FALLBACK_NOTICES',
+  )
   const localAt = MAYA_CARD_SRC.indexOf('const local = answerLocally(message, ctx)')
   assert.ok(noticeAt > -1, 'MayaCard deve chamar setNotice(LOCAL_FALLBACK_NOTICES...) no fallback')
   assert.ok(localAt > noticeAt, 'o aviso deve ser setado antes de answerLocally')
   // E o aviso é renderizado na UI (não só guardado em estado).
   assert.match(MAYA_CARD_SRC, /\{notice \? \(/)
   assert.match(MAYA_CARD_SRC, /role="status"[^>]*>\{notice\}/)
+})
+
+// Teto diário da Maya (Staff, 30/12): o 429 precisa atravessar o proxy e
+// virar aviso visível no card — sem isso o limite caía no erro genérico e
+// o profissional não sabia que bateu no teto.
+test('teto diário: rota repassa 429 assistant_daily_limit_reached com mensagem', () => {
+  assert.match(ROUTE_SRC, /response\.status === 429/)
+  assert.match(ROUTE_SRC, /assistant_daily_limit_reached/)
+  assert.match(ROUTE_SRC, /retryAfterSeconds/)
+  assert.match(ROUTE_SRC, /assistant_usage_store_unavailable/)
+})
+
+test('teto diário: card trata o limite no fallback local com aviso próprio', () => {
+  assert.match(MAYA_CARD_SRC, /assistant_daily_limit_reached:\s*\n?\s*'Você atingiu o limite diário/)
+  assert.match(MAYA_CARD_SRC, /payload\?\.error !== 'assistant_daily_limit_reached'/)
+  assert.match(MAYA_CARD_SRC, /Respondi em modo local, só com a agenda/)
 })

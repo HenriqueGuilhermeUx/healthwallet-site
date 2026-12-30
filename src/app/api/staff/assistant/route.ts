@@ -72,6 +72,30 @@ export async function POST(req: NextRequest) {
 
     const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>
     if (!response.ok) {
+      // Teto diário da Maya (Staff): repassa o 429 com a mensagem clara —
+      // sem isso o card caía para o modo local em silêncio e o profissional
+      // não sabia que bateu no limite.
+      if (response.status === 429 && payload?.error === 'assistant_daily_limit_reached') {
+        return staffJson(
+          {
+            success: false,
+            error: 'assistant_daily_limit_reached',
+            message:
+              typeof payload?.message === 'string' && payload.message
+                ? payload.message
+                : 'Você atingiu o limite diário de mensagens da Maya. Tente novamente amanhã.',
+            retryAfterSeconds:
+              typeof payload?.retryAfterSeconds === 'number' ? payload.retryAfterSeconds : null,
+          },
+          429,
+        )
+      }
+      if (payload?.error === 'assistant_usage_store_unavailable') {
+        return staffJson(
+          { success: false, error: 'assistant_usage_store_unavailable' },
+          503,
+        )
+      }
       return staffJson({ success: false, error: 'assistant_unavailable' }, 502)
     }
 

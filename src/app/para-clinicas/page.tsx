@@ -91,9 +91,31 @@ export default function ParaClinicasPage() {
         { title: 'Gerencie operação', text: 'Acompanhe atendimentos, prontuários, cobranças, recibos e contas da clínica.' },
       ]} />
 
+
+      <section className="bg-emerald-50 border-y border-emerald-100 py-16">
+        <div className="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-8 items-center">
+          <div>
+            <p className="text-emerald-700 font-bold text-sm uppercase tracking-wide mb-3">Recuperação de receita</p>
+            <h2 className="text-3xl md:text-5xl font-bold text-gray-900 leading-tight">Quanto a sua clínica deixou de receber por glosa?</h2>
+            <p className="text-gray-600 mt-5 text-lg">O diagnóstico de glosa do MyDataMed lê os XMLs TISS que a clínica já tem — guias enviadas, demonstrativo da operadora e tabela — e separa o recuperável provável do erro da clínica e do que depende de documento.</p>
+            <p className="text-gray-600 mt-4">Tudo é processado no navegador: nenhum arquivo é enviado ou salvo, e os dados do paciente são ignorados. O resultado é uma estimativa para priorizar recursos, não uma promessa de recuperação.</p>
+            <a href="/glosa" className="inline-block mt-6 rounded-full bg-emerald-700 px-6 py-3 font-bold text-white">Testar o diagnóstico de glosa</a>
+          </div>
+          <div className="rounded-[2rem] bg-white border shadow-sm p-6 space-y-3">
+            {[
+              'Guias enviadas em XML TISS',
+              'Demonstrativo de pagamento da operadora',
+              'Tabela de valores para conferência',
+              'Ranking do recuperável por operadora',
+              'Exemplo fictício para testar sem arquivo real',
+            ].map((item) => <div key={item} className="flex gap-3 rounded-2xl bg-gray-50 border p-3"><icons.CheckCircle className="w-5 h-5 text-emerald-700 mt-0.5" /><span>{item}</span></div>)}
+          </div>
+        </div>
+      </section>
+
       <CTA
         title="Coloque sua clínica em fluxo digital."
-        text="Recepção digital, agenda, prontuário, cobranças e backoffice para reduzir retrabalho e organizar a operação."
+        text="Recepção digital, agenda, prontuário, cobranças, backoffice e diagnóstico de glosa para reduzir retrabalho, recuperar receita e organizar a operação."
         href="/register"
         label="Começar agora"
       />
